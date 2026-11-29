@@ -2,6 +2,7 @@ package com.sakan.contract;
 
 import com.sakan.common.exception.ContractConflictException;
 import com.sakan.common.exception.ForbiddenOperationException;
+import com.sakan.common.exception.ResourceNotFoundException;
 import com.sakan.common.security.CurrentUserProvider;
 import com.sakan.contract.domain.Contract;
 import com.sakan.contract.domain.ContractStatus;
@@ -195,6 +196,71 @@ class ContractServiceTest {
     void shouldRejectContract_whenStartDateIsInThePast() {
         LocalDate yesterday = LocalDate.of(2026, 11, 30); // before fixed clock 2026-12-01
         CreateContractRequest request = new CreateContractRequest(100L, yesterday, yesterday.plusMonths(6));
+
+        assertThatThrownBy(() -> contractService.createFromOffer(request, 10L))
+                .isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @Test
+    void shouldThrowForbidden_whenCallerIsNotOwnerOrAgentOfAcceptedOfferProperty() {
+        LocalDate start = TODAY.plusDays(1);
+        CreateContractRequest request = new CreateContractRequest(100L, start, start.plusMonths(6));
+
+        OfferSnapshot acceptedOffer = new OfferSnapshot(
+                100L, 50L, 20L, new BigDecimal("15000.00"), "EGP", "ACCEPTED"
+        );
+        when(offerClient.getOfferById(100L)).thenReturn(acceptedOffer);
+        when(propertyOwnershipChecker.findParties(50L, 999L))
+                .thenReturn(Optional.of(new PropertyParties(10L, 11L)));
+
+        assertThatThrownBy(() -> contractService.createFromOffer(request, 999L))
+                .isInstanceOf(ForbiddenOperationException.class);
+    }
+
+    @Test
+    void shouldThrowNotFound_whenOfferDoesNotExist() {
+        LocalDate start = TODAY.plusDays(1);
+        CreateContractRequest request = new CreateContractRequest(999L, start, start.plusMonths(6));
+
+        when(offerClient.getOfferById(999L)).thenReturn(null);
+
+        assertThatThrownBy(() -> contractService.createFromOffer(request, 10L))
+                .isInstanceOf(ResourceNotFoundException.class);
+    }
+
+    @Test
+    void shouldThrowBadRequest_whenOfferCurrencyIsUnsupported() {
+        LocalDate start = TODAY.plusDays(1);
+        CreateContractRequest request = new CreateContractRequest(100L, start, start.plusMonths(6));
+
+        OfferSnapshot eurOffer = new OfferSnapshot(
+                100L, 50L, 20L, new BigDecimal("15000.00"), "EUR", "ACCEPTED"
+        );
+        when(offerClient.getOfferById(100L)).thenReturn(eurOffer);
+        when(propertyOwnershipChecker.findParties(50L, 10L))
+                .thenReturn(Optional.of(new PropertyParties(10L, null)));
+        when(contractRepository.existsByOfferId(100L)).thenReturn(false);
+
+        assertThatThrownBy(() -> contractService.createFromOffer(request, 10L))
+                .isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @Test
+    void shouldThrowBadRequest_whenOfferRentIsNullOrZero() {
+        LocalDate start = TODAY.plusDays(1);
+        CreateContractRequest request = new CreateContractRequest(100L, start, start.plusMonths(6));
+
+        OfferSnapshot nullRentOffer = new OfferSnapshot(100L, 50L, 20L, null, "EGP", "ACCEPTED");
+        when(offerClient.getOfferById(100L)).thenReturn(nullRentOffer);
+        when(propertyOwnershipChecker.findParties(50L, 10L))
+                .thenReturn(Optional.of(new PropertyParties(10L, null)));
+        when(contractRepository.existsByOfferId(100L)).thenReturn(false);
+
+        assertThatThrownBy(() -> contractService.createFromOffer(request, 10L))
+                .isInstanceOf(IllegalArgumentException.class);
+
+        OfferSnapshot zeroRentOffer = new OfferSnapshot(100L, 50L, 20L, BigDecimal.ZERO, "EGP", "ACCEPTED");
+        when(offerClient.getOfferById(100L)).thenReturn(zeroRentOffer);
 
         assertThatThrownBy(() -> contractService.createFromOffer(request, 10L))
                 .isInstanceOf(IllegalArgumentException.class);
