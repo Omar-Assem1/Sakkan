@@ -1,5 +1,6 @@
 package com.sakan.contract;
 
+import com.sakan.common.exception.ContractConflictException;
 import com.sakan.contract.domain.Contract;
 import com.sakan.contract.domain.ContractStatus;
 import com.sakan.contract.dto.ContractResponse;
@@ -17,6 +18,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.dao.DataIntegrityViolationException;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -59,7 +61,7 @@ class ContractServiceTest {
         when(propertyOwnershipChecker.findParties(50L, currentUserId))
                 .thenReturn(Optional.of(new PropertyParties(currentUserId, null)));
         when(contractRepository.existsByOfferId(100L)).thenReturn(false);
-        when(contractRepository.save(any(Contract.class))).thenAnswer(inv -> inv.getArgument(0));
+        when(contractRepository.saveAndFlush(any(Contract.class))).thenAnswer(inv -> inv.getArgument(0));
 
         ContractResponse response = contractService.createFromOffer(request, currentUserId);
 
@@ -86,7 +88,7 @@ class ContractServiceTest {
         when(propertyOwnershipChecker.findParties(50L, agentId))
                 .thenReturn(Optional.of(new PropertyParties(propertyOwnerId, agentId)));
         when(contractRepository.existsByOfferId(101L)).thenReturn(false);
-        when(contractRepository.save(any(Contract.class))).thenAnswer(inv -> inv.getArgument(0));
+        when(contractRepository.saveAndFlush(any(Contract.class))).thenAnswer(inv -> inv.getArgument(0));
 
         ContractResponse response = contractService.createFromOffer(request, agentId);
 
@@ -124,6 +126,25 @@ class ContractServiceTest {
 
         assertThatThrownBy(() -> contractService.createFromOffer(request, 10L))
                 .isInstanceOf(IllegalStateException.class);
+    }
+
+    @Test
+    void shouldThrowContractConflict_whenDuplicateOfferHitsUniqueConstraintUnderRace() {
+        LocalDate start = LocalDate.now().plusDays(1);
+        CreateContractRequest request = new CreateContractRequest(100L, start, start.plusMonths(6));
+
+        OfferSnapshot acceptedOffer = new OfferSnapshot(
+                100L, 50L, 20L, new BigDecimal("15000.00"), "EGP", "ACCEPTED"
+        );
+        when(offerClient.getOfferById(100L)).thenReturn(acceptedOffer);
+        when(propertyOwnershipChecker.findParties(50L, 10L))
+                .thenReturn(Optional.of(new PropertyParties(10L, null)));
+        when(contractRepository.existsByOfferId(100L)).thenReturn(false);
+        when(contractRepository.saveAndFlush(any(Contract.class)))
+                .thenThrow(new DataIntegrityViolationException("duplicate key uq_contract_offer_id"));
+
+        assertThatThrownBy(() -> contractService.createFromOffer(request, 10L))
+                .isInstanceOf(ContractConflictException.class);
     }
 
     @Test

@@ -7,10 +7,12 @@ import java.util.Optional;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.sakan.common.domain.Currency;
+import com.sakan.common.exception.ContractConflictException;
 import com.sakan.common.exception.ForbiddenOperationException;
 import com.sakan.common.exception.ResourceNotFoundException;
 import com.sakan.common.security.CurrentUserProvider;
@@ -107,7 +109,12 @@ public class ContractService {
         contract.setCurrency(currency);
         contract.setStatus(ContractStatus.DRAFT);
 
-        Contract saved = contractRepository.save(contract);
+        Contract saved;
+        try {
+            saved = contractRepository.saveAndFlush(contract);
+        } catch (DataIntegrityViolationException ex) {
+            throw new ContractConflictException("A contract already exists for offer " + offer.offerId());
+        }
         log.info("Contract {} created in DRAFT from offer {} for property {} by user {}",
                 saved.getId(), saved.getOfferId(), saved.getPropertyId(), currentUserId);
         return ContractResponse.from(saved);
