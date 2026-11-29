@@ -148,6 +148,11 @@ public class GlobalExceptionHandler {
         return createProblem(HttpStatus.CONFLICT, "Conflict", ex.getMessage(), "role-conflict", request);
     }
 
+    @ExceptionHandler(ActiveOfferConflictException.class)
+    public ProblemDetail handleActiveOfferConflict(ActiveOfferConflictException ex, HttpServletRequest request) {
+        return createProblem(HttpStatus.CONFLICT, "Conflict", ex.getMessage(), "active-offer-conflict", request);
+    }
+
     @ExceptionHandler(DuplicateUsernameException.class)
     public ProblemDetail handleDuplicateUsername(DuplicateUsernameException ex, HttpServletRequest request) {
         return createProblem(HttpStatus.CONFLICT, "Conflict", ex.getMessage(), "duplicate-username", request);

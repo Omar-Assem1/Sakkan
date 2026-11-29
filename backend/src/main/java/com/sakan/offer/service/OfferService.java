@@ -1,0 +1,113 @@
+package com.sakan.offer.service;
+
+import java.time.Duration;
+import java.time.Instant;
+import java.util.Set;
+
+import org.hibernate.exception.ConstraintViolationException;
+import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import com.sakan.common.exception.ForbiddenOperationException;
+import com.sakan.common.exception.ActiveOfferConflictException;
+import com.sakan.common.exception.InvalidStatusTransitionException;
+import com.sakan.common.exception.ResourceNotFoundException;
+import com.sakan.common.security.AuthenticatedUser;
+import com.sakan.offer.domain.Offer;
+import com.sakan.offer.domain.OfferStatus;
+import com.sakan.offer.dto.CreateOfferRequest;
+import com.sakan.offer.dto.OfferResponse;
+import com.sakan.offer.repository.OfferRepository;
+import com.sakan.property.domain.PropertyStatus;
+import com.sakan.property.repository.PropertyRepository;
+
+@Service
+@Transactional
+public class OfferService {
+
+    static final String ACTIVE_OFFER_INDEX = "uq_offer_active_buyer_property";
+    private static final Set<OfferStatus> ACTIVE_STATUSES =
+            Set.of(OfferStatus.PENDING, OfferStatus.COUNTERED);
+
+    private final OfferRepository offerRepository;
+    private final PropertyRepository propertyRepository;
+    private final Duration defaultExpiration;
+
+    public OfferService(OfferRepository offerRepository, PropertyRepository propertyRepository,
+                        Duration defaultExpiration) {
+        if (defaultExpiration == null || defaultExpiration.isZero() || defaultExpiration.isNegative()) {
+            throw new IllegalArgumentException("Default offer expiration must be positive");
+        }
+        this.offerRepository = offerRepository;
+        this.propertyRepository = propertyRepository;
+        this.defaultExpiration = defaultExpiration;
+    }
+
+    public OfferResponse createOffer(CreateOfferRequest request, AuthenticatedUser actor) {
+        if (actor == null || !actor.hasRole(AuthenticatedUser.BUYER_TENANT)) {
+            throw new ForbiddenOperationException("Only buyers or tenants can submit an offer");
+        }
+
+        var property = propertyRepository.findById(request.propertyId())
+                .orElseThrow(() -> new ResourceNotFoundException(
+                        "Property " + request.propertyId() + " not found"));
+        if (property.getStatus() != PropertyStatus.PUBLISHED) {
+            throw new InvalidStatusTransitionException("Offers can only be submitted for published listings");
+        }
+
+        Instant now = Instant.now();
+        Instant expiresAt = request.expiresAt() == null ? now.plus(defaultExpiration) : request.expiresAt();
+        if (!expiresAt.isAfter(now)) {
+            throw new IllegalArgumentException("Offer expiry must be in the future");
+        }
+        if (offerRepository.existsByBuyerIdAndPropertyIdAndStatusInAndArchivedFalse(
+                actor.id(), property.getId(), ACTIVE_STATUSES)) {
+            throw activeOfferConflict();
+        }
+
+        Offer offer = new Offer(property.getId(), actor.id(), request.amount(), request.currency(),
+                normalizeMessage(request.message()), expiresAt);
+        try {
+            // Flush now so a concurrent request violating the partial unique index is translated here.
+            return toResponse(offerRepository.saveAndFlush(offer));
+        } catch (DataIntegrityViolationException ex) {
+            if (violatesActiveOfferIndex(ex)) {
+                throw activeOfferConflict();
+            }
+            throw ex;
+        }
+    }
+
+    private boolean violatesActiveOfferIndex(DataIntegrityViolationException ex) {
+        Throwable cause = ex;
+        while (cause != null) {
+            if (cause instanceof ConstraintViolationException violation
+                    && ACTIVE_OFFER_INDEX.equals(violation.getConstraintName())) {
+                return true;
+            }
+            cause = cause.getCause();
+        }
+        return ex.getMostSpecificCause() != null
+                && ex.getMostSpecificCause().getMessage() != null
+                && ex.getMostSpecificCause().getMessage().contains(ACTIVE_OFFER_INDEX);
+    }
+
+    private ActiveOfferConflictException activeOfferConflict() {
+        return new ActiveOfferConflictException(
+                "You already have an active offer for this listing");
+    }
+
+    private String normalizeMessage(String message) {
+        if (message == null || message.isBlank()) {
+            return null;
+        }
+        return message.strip();
+    }
+
+    private OfferResponse toResponse(Offer offer) {
+        return new OfferResponse(offer.getId(), offer.getPropertyId(), offer.getBuyerId(),
+                offer.getAmount(), offer.getCurrency(), offer.getMessage(), offer.getStatus(),
+                offer.getExpiresAt(), offer.getCreatedAt(), offer.getUpdatedAt());
+    }
+}

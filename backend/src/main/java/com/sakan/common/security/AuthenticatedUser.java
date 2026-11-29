@@ -7,6 +7,7 @@ public record AuthenticatedUser(Long id, Set<String> roles) {
     public static final String ADMIN = "ADMIN";
     public static final String OWNER = "OWNER";
     public static final String AGENT = "AGENT";
+    public static final String BUYER_TENANT = "BUYER_TENANT";
 
     public AuthenticatedUser {
         roles = Set.copyOf(roles);
