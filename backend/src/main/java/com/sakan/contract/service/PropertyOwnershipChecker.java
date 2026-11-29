@@ -1,13 +1,9 @@
 package com.sakan.contract.service;
 
 import java.util.Optional;
-import java.util.Set;
 
 import org.springframework.stereotype.Component;
 
-import com.sakan.common.exception.ResourceNotFoundException;
-import com.sakan.common.security.AuthenticatedUser;
-import com.sakan.property.dto.PropertyResponse;
 import com.sakan.property.service.PropertyService;
 
 /**
@@ -41,14 +37,8 @@ public interface PropertyOwnershipChecker {
             if (propertyId == null || userId == null) {
                 return Optional.empty();
             }
-            try {
-                AuthenticatedUser viewer = new AuthenticatedUser(
-                        userId, Set.of(AuthenticatedUser.OWNER, AuthenticatedUser.AGENT));
-                PropertyResponse property = propertyService.getById(propertyId, viewer);
-                return Optional.of(new PropertyParties(property.ownerId(), property.agentId()));
-            } catch (ResourceNotFoundException ex) {
-                return Optional.empty();
-            }
+            return propertyService.findOwnership(propertyId)
+                    .map(o -> new PropertyParties(o.ownerId(), o.agentId()));
         }
     }
 }

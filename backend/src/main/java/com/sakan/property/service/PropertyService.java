@@ -3,6 +3,7 @@ package com.sakan.property.service;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -145,6 +146,15 @@ public class PropertyService {
         Property saved = repository.save(property);
         log.info("Property {} created by user {}", saved.getId(), actor.id());
         return mapper.toResponse(saved);
+    }
+
+    public record PropertyOwnership(Long ownerId, Long agentId) {
+    }
+
+    @Transactional(readOnly = true)
+    public Optional<PropertyOwnership> findOwnership(Long id) {
+        return repository.findById(id)
+                .map(p -> new PropertyOwnership(p.getOwnerId(), p.getAgentId()));
     }
 
     @Transactional(readOnly = true, noRollbackFor = ResourceNotFoundException.class)
