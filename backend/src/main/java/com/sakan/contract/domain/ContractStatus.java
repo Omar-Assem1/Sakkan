@@ -11,7 +11,7 @@ public enum ContractStatus {
 
     public Set<ContractStatus> allowedTargets() {
         return switch (this) {
-            case DRAFT -> Set.of(ACTIVE);
+            case DRAFT -> Set.of(ACTIVE, TERMINATED);
             case ACTIVE -> Set.of(COMPLETED, TERMINATED);
             case COMPLETED, TERMINATED -> Set.of();
         };
