@@ -7,7 +7,6 @@ import java.util.Optional;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -42,7 +41,6 @@ public class ContractService {
     private final CurrentUserProvider currentUserProvider;
     private final Clock clock;
 
-    @Autowired
     public ContractService(
             ContractRepository contractRepository,
             OfferClient offerClient,
@@ -54,15 +52,6 @@ public class ContractService {
         this.propertyOwnershipChecker = propertyOwnershipChecker;
         this.currentUserProvider = currentUserProvider;
         this.clock = clock;
-    }
-
-    /** Convenience constructor for isolated unit tests that pass {@code currentUserId} explicitly. */
-    public ContractService(
-            ContractRepository contractRepository,
-            OfferClient offerClient,
-            PropertyOwnershipChecker propertyOwnershipChecker,
-            Clock clock) {
-        this(contractRepository, offerClient, propertyOwnershipChecker, null, clock);
     }
 
     /** Creates a DRAFT contract from an accepted offer on behalf of the currently authenticated user. */

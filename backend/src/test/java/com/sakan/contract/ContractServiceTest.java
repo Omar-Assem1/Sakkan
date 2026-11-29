@@ -2,6 +2,7 @@ package com.sakan.contract;
 
 import com.sakan.common.exception.ContractConflictException;
 import com.sakan.common.exception.ForbiddenOperationException;
+import com.sakan.common.security.CurrentUserProvider;
 import com.sakan.contract.domain.Contract;
 import com.sakan.contract.domain.ContractStatus;
 import com.sakan.contract.dto.ContractResponse;
@@ -51,11 +52,15 @@ class ContractServiceTest {
     @Mock
     private PropertyOwnershipChecker propertyOwnershipChecker;
 
+    @Mock
+    private CurrentUserProvider currentUserProvider;
+
     private ContractService contractService;
 
     @BeforeEach
     void setUp() {
-        contractService = new ContractService(contractRepository, offerClient, propertyOwnershipChecker, FIXED_CLOCK);
+        contractService = new ContractService(
+                contractRepository, offerClient, propertyOwnershipChecker, currentUserProvider, FIXED_CLOCK);
     }
 
     @Test
