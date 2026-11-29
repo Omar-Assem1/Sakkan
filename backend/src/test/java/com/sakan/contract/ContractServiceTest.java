@@ -9,6 +9,8 @@ import com.sakan.contract.service.ContractService;
 import com.sakan.contract.service.OfferClient;
 import com.sakan.contract.service.OfferSnapshot;
 import com.sakan.contract.service.PropertyOwnershipChecker;
+import com.sakan.support.tags.RegressionTest;
+import com.sakan.support.tags.UnitTest;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
@@ -23,6 +25,8 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.when;
 
+@RegressionTest
+@UnitTest
 @ExtendWith(MockitoExtension.class)
 class ContractServiceTest {
 
