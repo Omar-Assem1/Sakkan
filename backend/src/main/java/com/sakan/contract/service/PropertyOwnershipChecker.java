@@ -19,9 +19,13 @@ import com.sakan.property.service.PropertyService;
  */
 public interface PropertyOwnershipChecker {
 
-    boolean isOwnerOrAgent(Long propertyId, Long userId);
+    record PropertyParties(Long ownerId, Long agentId) {
+        public boolean isOwnerOrAgent(Long userId) {
+            return userId != null && (userId.equals(ownerId) || userId.equals(agentId));
+        }
+    }
 
-    Optional<Long> findOwnerId(Long propertyId, Long userId);
+    Optional<PropertyParties> findParties(Long propertyId, Long userId);
 
     @Component
     class PropertyServiceOwnershipChecker implements PropertyOwnershipChecker {
@@ -33,22 +37,7 @@ public interface PropertyOwnershipChecker {
         }
 
         @Override
-        public boolean isOwnerOrAgent(Long propertyId, Long userId) {
-            if (propertyId == null || userId == null) {
-                return false;
-            }
-            try {
-                AuthenticatedUser viewer = new AuthenticatedUser(
-                        userId, Set.of(AuthenticatedUser.OWNER, AuthenticatedUser.AGENT));
-                PropertyResponse property = propertyService.getById(propertyId, viewer);
-                return userId.equals(property.ownerId()) || userId.equals(property.agentId());
-            } catch (ResourceNotFoundException ex) {
-                return false;
-            }
-        }
-
-        @Override
-        public Optional<Long> findOwnerId(Long propertyId, Long userId) {
+        public Optional<PropertyParties> findParties(Long propertyId, Long userId) {
             if (propertyId == null || userId == null) {
                 return Optional.empty();
             }
@@ -56,7 +45,7 @@ public interface PropertyOwnershipChecker {
                 AuthenticatedUser viewer = new AuthenticatedUser(
                         userId, Set.of(AuthenticatedUser.OWNER, AuthenticatedUser.AGENT));
                 PropertyResponse property = propertyService.getById(propertyId, viewer);
-                return Optional.ofNullable(property.ownerId());
+                return Optional.of(new PropertyParties(property.ownerId(), property.agentId()));
             } catch (ResourceNotFoundException ex) {
                 return Optional.empty();
             }

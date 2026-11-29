@@ -9,6 +9,7 @@ import com.sakan.contract.service.ContractService;
 import com.sakan.contract.service.OfferClient;
 import com.sakan.contract.service.OfferSnapshot;
 import com.sakan.contract.service.PropertyOwnershipChecker;
+import com.sakan.contract.service.PropertyOwnershipChecker.PropertyParties;
 import com.sakan.support.tags.RegressionTest;
 import com.sakan.support.tags.UnitTest;
 import org.junit.jupiter.api.Test;
@@ -55,8 +56,8 @@ class ContractServiceTest {
         );
 
         when(offerClient.getOfferById(100L)).thenReturn(acceptedOffer);
-        when(propertyOwnershipChecker.isOwnerOrAgent(50L, currentUserId)).thenReturn(true);
-        when(propertyOwnershipChecker.findOwnerId(50L, currentUserId)).thenReturn(Optional.of(currentUserId));
+        when(propertyOwnershipChecker.findParties(50L, currentUserId))
+                .thenReturn(Optional.of(new PropertyParties(currentUserId, null)));
         when(contractRepository.existsByOfferId(100L)).thenReturn(false);
         when(contractRepository.save(any(Contract.class))).thenAnswer(inv -> inv.getArgument(0));
 
@@ -82,8 +83,8 @@ class ContractServiceTest {
         );
 
         when(offerClient.getOfferById(101L)).thenReturn(acceptedOffer);
-        when(propertyOwnershipChecker.isOwnerOrAgent(50L, agentId)).thenReturn(true);
-        when(propertyOwnershipChecker.findOwnerId(50L, agentId)).thenReturn(Optional.of(propertyOwnerId));
+        when(propertyOwnershipChecker.findParties(50L, agentId))
+                .thenReturn(Optional.of(new PropertyParties(propertyOwnerId, agentId)));
         when(contractRepository.existsByOfferId(101L)).thenReturn(false);
         when(contractRepository.save(any(Contract.class))).thenAnswer(inv -> inv.getArgument(0));
 
@@ -117,7 +118,8 @@ class ContractServiceTest {
                 100L, 50L, 20L, new BigDecimal("15000.00"), "EGP", "ACCEPTED"
         );
         when(offerClient.getOfferById(100L)).thenReturn(acceptedOffer);
-        when(propertyOwnershipChecker.isOwnerOrAgent(50L, 10L)).thenReturn(true);
+        when(propertyOwnershipChecker.findParties(50L, 10L))
+                .thenReturn(Optional.of(new PropertyParties(10L, null)));
         when(contractRepository.existsByOfferId(100L)).thenReturn(true);
 
         assertThatThrownBy(() -> contractService.createFromOffer(request, 10L))

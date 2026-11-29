@@ -78,7 +78,9 @@ public class ContractService {
                     "Contract can only be created from an ACCEPTED offer (current status: " + offer.status() + ")");
         }
 
-        if (!propertyOwnershipChecker.isOwnerOrAgent(offer.propertyId(), currentUserId)) {
+        PropertyOwnershipChecker.PropertyParties parties =
+                propertyOwnershipChecker.findParties(offer.propertyId(), currentUserId).orElse(null);
+        if (parties == null || !parties.isOwnerOrAgent(currentUserId)) {
             throw new ForbiddenOperationException(
                     "Only the property owner or assigned agent can create a contract for this offer");
         }
@@ -94,13 +96,10 @@ public class ContractService {
 
         Currency currency = parseCurrency(offer.currency());
 
-        Long propertyOwnerId = propertyOwnershipChecker.findOwnerId(offer.propertyId(), currentUserId)
-                .orElseThrow(() -> new ResourceNotFoundException("Property " + offer.propertyId() + " not found"));
-
         Contract contract = new Contract();
         contract.setOfferId(offer.offerId());
         contract.setPropertyId(offer.propertyId());
-        contract.setOwnerId(propertyOwnerId);
+        contract.setOwnerId(parties.ownerId());
         contract.setTenantId(offer.tenantId());
         contract.setStartDate(request.startDate());
         contract.setEndDate(request.endDate());
