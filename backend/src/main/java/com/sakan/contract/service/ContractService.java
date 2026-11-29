@@ -80,16 +80,16 @@ public class ContractService {
             throw new ResourceNotFoundException("Offer " + request.offerId() + " not found");
         }
 
-        if (!ACCEPTED_OFFER_STATUS.equalsIgnoreCase(offer.status())) {
-            throw new ContractConflictException(
-                    "Contract can only be created from an ACCEPTED offer (current status: " + offer.status() + ")");
-        }
-
         PropertyOwnershipChecker.PropertyParties parties =
                 propertyOwnershipChecker.findParties(offer.propertyId(), currentUserId).orElse(null);
         if (parties == null || !parties.isOwnerOrAgent(currentUserId)) {
             throw new ForbiddenOperationException(
                     "Only the property owner or assigned agent can create a contract for this offer");
+        }
+
+        if (!ACCEPTED_OFFER_STATUS.equalsIgnoreCase(offer.status())) {
+            throw new ContractConflictException(
+                    "Contract can only be created from an ACCEPTED offer (current status: " + offer.status() + ")");
         }
 
         if (contractRepository.existsByOfferId(offer.offerId())) {

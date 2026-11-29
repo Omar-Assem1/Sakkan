@@ -1,6 +1,7 @@
 package com.sakan.contract;
 
 import com.sakan.common.exception.ContractConflictException;
+import com.sakan.common.exception.ForbiddenOperationException;
 import com.sakan.contract.domain.Contract;
 import com.sakan.contract.domain.ContractStatus;
 import com.sakan.contract.dto.ContractResponse;
@@ -117,9 +118,27 @@ class ContractServiceTest {
                 100L, 50L, 20L, new BigDecimal("15000.00"), "EGP", "PENDING"
         );
         when(offerClient.getOfferById(100L)).thenReturn(pendingOffer);
+        when(propertyOwnershipChecker.findParties(50L, 10L))
+                .thenReturn(Optional.of(new PropertyParties(10L, null)));
 
         assertThatThrownBy(() -> contractService.createFromOffer(request, 10L))
                 .isInstanceOf(ContractConflictException.class);
+    }
+
+    @Test
+    void shouldThrowForbiddenBeforeConflict_whenNonOwnerCallsOnNonAcceptedOffer() {
+        LocalDate start = TODAY.plusDays(1);
+        CreateContractRequest request = new CreateContractRequest(100L, start, start.plusMonths(6));
+
+        OfferSnapshot pendingOffer = new OfferSnapshot(
+                100L, 50L, 20L, new BigDecimal("15000.00"), "EGP", "PENDING"
+        );
+        when(offerClient.getOfferById(100L)).thenReturn(pendingOffer);
+        when(propertyOwnershipChecker.findParties(50L, 999L))
+                .thenReturn(Optional.of(new PropertyParties(10L, 11L)));
+
+        assertThatThrownBy(() -> contractService.createFromOffer(request, 999L))
+                .isInstanceOf(ForbiddenOperationException.class);
     }
 
     @Test
