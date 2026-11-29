@@ -22,6 +22,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.validation.beanvalidation.LocalValidatorFactoryBean;
 
+import com.sakan.common.exception.ContractConflictException;
 import com.sakan.common.exception.ForbiddenOperationException;
 import com.sakan.common.exception.GlobalExceptionHandler;
 import com.sakan.common.exception.ResourceNotFoundException;
@@ -170,13 +171,13 @@ class ContractControllerTest {
     }
 
     @Test
-    @DisplayName("POST /api/contracts for duplicate or non-accepted offer returns 409 Conflict ProblemDetail")
-    void createFromOffer_duplicateOrNonAcceptedOffer_returns409() throws Exception {
+    @DisplayName("POST /api/contracts for duplicate offer returns 409 Conflict ProblemDetail")
+    void createFromOffer_duplicateOffer_returns409() throws Exception {
         LocalDate start = LocalDate.now().plusDays(1);
         LocalDate end = start.plusMonths(6);
 
         when(contractService.createFromOffer(any(CreateContractRequest.class)))
-                .thenThrow(new IllegalStateException("A contract already exists for offer 100"));
+                .thenThrow(new ContractConflictException("A contract already exists for offer 100"));
 
         String body = """
                 {
@@ -193,5 +194,31 @@ class ContractControllerTest {
                 .andExpect(jsonPath("$.status").value(409))
                 .andExpect(jsonPath("$.title").value("Conflict"))
                 .andExpect(jsonPath("$.detail").value("A contract already exists for offer 100"));
+    }
+
+    @Test
+    @DisplayName("POST /api/contracts for non-ACCEPTED offer returns 409 Conflict ProblemDetail")
+    void createFromOffer_nonAcceptedOffer_returns409() throws Exception {
+        LocalDate start = LocalDate.now().plusDays(1);
+        LocalDate end = start.plusMonths(6);
+
+        when(contractService.createFromOffer(any(CreateContractRequest.class)))
+                .thenThrow(new ContractConflictException("Contract can only be created from an ACCEPTED offer"));
+
+        String body = """
+                {
+                  "offerId": 100,
+                  "startDate": "%s",
+                  "endDate": "%s"
+                }
+                """.formatted(start, end);
+
+        mvc.perform(post("/api/contracts")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(body))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.status").value(409))
+                .andExpect(jsonPath("$.title").value("Conflict"))
+                .andExpect(jsonPath("$.detail").value("Contract can only be created from an ACCEPTED offer"));
     }
 }

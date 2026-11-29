@@ -108,7 +108,7 @@ class ContractServiceTest {
         when(offerClient.getOfferById(100L)).thenReturn(pendingOffer);
 
         assertThatThrownBy(() -> contractService.createFromOffer(request, 10L))
-                .isInstanceOf(IllegalStateException.class);
+                .isInstanceOf(ContractConflictException.class);
     }
 
     @Test
@@ -125,7 +125,7 @@ class ContractServiceTest {
         when(contractRepository.existsByOfferId(100L)).thenReturn(true);
 
         assertThatThrownBy(() -> contractService.createFromOffer(request, 10L))
-                .isInstanceOf(IllegalStateException.class);
+                .isInstanceOf(ContractConflictException.class);
     }
 
     @Test

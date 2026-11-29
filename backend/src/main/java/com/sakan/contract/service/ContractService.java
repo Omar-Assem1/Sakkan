@@ -76,7 +76,7 @@ public class ContractService {
         }
 
         if (!ACCEPTED_OFFER_STATUS.equalsIgnoreCase(offer.status())) {
-            throw new IllegalStateException(
+            throw new ContractConflictException(
                     "Contract can only be created from an ACCEPTED offer (current status: " + offer.status() + ")");
         }
 
@@ -88,7 +88,7 @@ public class ContractService {
         }
 
         if (contractRepository.existsByOfferId(offer.offerId())) {
-            throw new IllegalStateException("A contract already exists for offer " + offer.offerId());
+            throw new ContractConflictException("A contract already exists for offer " + offer.offerId());
         }
 
         BigDecimal rent = offer.amount();

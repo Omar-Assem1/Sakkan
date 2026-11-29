@@ -201,6 +201,18 @@ class GlobalExceptionHandlerTest {
     }
 
     @Test
+    @DisplayName("ContractConflictException returns 409 Conflict ProblemDetail")
+    void handleContractConflict() {
+        ProblemDetail problem = handler.handleContractConflict(
+                new ContractConflictException("A contract already exists for offer 100"), request);
+
+        assertThat(problem.getStatus()).isEqualTo(HttpStatus.CONFLICT.value());
+        assertThat(problem.getTitle()).isEqualTo("Conflict");
+        assertThat(problem.getDetail()).isEqualTo("A contract already exists for offer 100");
+        assertThat(problem.getType()).isEqualTo(URI.create("https://api.sakan.com/errors/contract-conflict"));
+    }
+
+    @Test
     @DisplayName("DuplicateUsernameException returns 409 Conflict")
     void handleDuplicateUsername() {
         ProblemDetail problem = handler.handleDuplicateUsername(new DuplicateUsernameException(), request);
