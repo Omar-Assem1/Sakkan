@@ -19,6 +19,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -55,6 +56,7 @@ class ContractServiceTest {
 
         when(offerClient.getOfferById(100L)).thenReturn(acceptedOffer);
         when(propertyOwnershipChecker.isOwnerOrAgent(50L, currentUserId)).thenReturn(true);
+        when(propertyOwnershipChecker.findOwnerId(50L, currentUserId)).thenReturn(Optional.of(currentUserId));
         when(contractRepository.existsByOfferId(100L)).thenReturn(false);
         when(contractRepository.save(any(Contract.class))).thenAnswer(inv -> inv.getArgument(0));
 
@@ -65,6 +67,31 @@ class ContractServiceTest {
         assertThat(response.tenantId()).isEqualTo(20L);
         assertThat(response.monthlyRent()).isEqualByComparingTo(new BigDecimal("15000.00"));
         assertThat(response.currency()).isEqualTo("EGP");
+    }
+
+    @Test
+    void shouldRecordPropertyOwnerId_whenAgentCreatesContract() {
+        Long propertyOwnerId = 10L;
+        Long agentId = 11L;
+        LocalDate start = LocalDate.now().plusDays(1);
+        LocalDate end = start.plusMonths(12);
+        CreateContractRequest request = new CreateContractRequest(101L, start, end);
+
+        OfferSnapshot acceptedOffer = new OfferSnapshot(
+                101L, 50L, 20L, new BigDecimal("18000.00"), "EGP", "ACCEPTED"
+        );
+
+        when(offerClient.getOfferById(101L)).thenReturn(acceptedOffer);
+        when(propertyOwnershipChecker.isOwnerOrAgent(50L, agentId)).thenReturn(true);
+        when(propertyOwnershipChecker.findOwnerId(50L, agentId)).thenReturn(Optional.of(propertyOwnerId));
+        when(contractRepository.existsByOfferId(101L)).thenReturn(false);
+        when(contractRepository.save(any(Contract.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        ContractResponse response = contractService.createFromOffer(request, agentId);
+
+        assertThat(response.ownerId()).isEqualTo(propertyOwnerId);
+        assertThat(response.ownerId()).isNotEqualTo(agentId);
+        assertThat(response.tenantId()).isEqualTo(20L);
     }
 
     @Test

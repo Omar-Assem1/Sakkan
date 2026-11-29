@@ -94,10 +94,13 @@ public class ContractService {
 
         Currency currency = parseCurrency(offer.currency());
 
+        Long propertyOwnerId = propertyOwnershipChecker.findOwnerId(offer.propertyId(), currentUserId)
+                .orElseThrow(() -> new ResourceNotFoundException("Property " + offer.propertyId() + " not found"));
+
         Contract contract = new Contract();
         contract.setOfferId(offer.offerId());
         contract.setPropertyId(offer.propertyId());
-        contract.setOwnerId(currentUserId);
+        contract.setOwnerId(propertyOwnerId);
         contract.setTenantId(offer.tenantId());
         contract.setStartDate(request.startDate());
         contract.setEndDate(request.endDate());
