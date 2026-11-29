@@ -1,6 +1,7 @@
 package com.sakan.contract.service;
 
 import java.math.BigDecimal;
+import java.time.Clock;
 import java.time.LocalDate;
 import java.util.Optional;
 
@@ -39,25 +40,29 @@ public class ContractService {
     private final OfferClient offerClient;
     private final PropertyOwnershipChecker propertyOwnershipChecker;
     private final CurrentUserProvider currentUserProvider;
+    private final Clock clock;
 
     @Autowired
     public ContractService(
             ContractRepository contractRepository,
             OfferClient offerClient,
             PropertyOwnershipChecker propertyOwnershipChecker,
-            CurrentUserProvider currentUserProvider) {
+            CurrentUserProvider currentUserProvider,
+            Clock clock) {
         this.contractRepository = contractRepository;
         this.offerClient = offerClient;
         this.propertyOwnershipChecker = propertyOwnershipChecker;
         this.currentUserProvider = currentUserProvider;
+        this.clock = clock;
     }
 
     /** Convenience constructor for isolated unit tests that pass {@code currentUserId} explicitly. */
     public ContractService(
             ContractRepository contractRepository,
             OfferClient offerClient,
-            PropertyOwnershipChecker propertyOwnershipChecker) {
-        this(contractRepository, offerClient, propertyOwnershipChecker, null);
+            PropertyOwnershipChecker propertyOwnershipChecker,
+            Clock clock) {
+        this(contractRepository, offerClient, propertyOwnershipChecker, null, clock);
     }
 
     /** Creates a DRAFT contract from an accepted offer on behalf of the currently authenticated user. */
@@ -132,7 +137,7 @@ public class ContractService {
         if (request == null || request.startDate() == null || request.endDate() == null) {
             throw new IllegalArgumentException("startDate and endDate are required");
         }
-        if (request.startDate().isBefore(LocalDate.now())) {
+        if (request.startDate().isBefore(LocalDate.now(clock))) {
             throw new IllegalArgumentException("startDate must not be in the past");
         }
         if (!request.endDate().isAfter(request.startDate())) {

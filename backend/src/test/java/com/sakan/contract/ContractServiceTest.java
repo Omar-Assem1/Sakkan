@@ -13,15 +13,18 @@ import com.sakan.contract.service.PropertyOwnershipChecker;
 import com.sakan.contract.service.PropertyOwnershipChecker.PropertyParties;
 import com.sakan.support.tags.RegressionTest;
 import com.sakan.support.tags.UnitTest;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.dao.DataIntegrityViolationException;
 
 import java.math.BigDecimal;
+import java.time.Clock;
+import java.time.Instant;
 import java.time.LocalDate;
+import java.time.ZoneOffset;
 import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -34,6 +37,10 @@ import static org.mockito.Mockito.when;
 @ExtendWith(MockitoExtension.class)
 class ContractServiceTest {
 
+    private static final Clock FIXED_CLOCK =
+            Clock.fixed(Instant.parse("2026-12-01T10:00:00Z"), ZoneOffset.UTC);
+    private static final LocalDate TODAY = LocalDate.of(2026, 12, 1);
+
     @Mock
     private ContractRepository contractRepository;
 
@@ -43,13 +50,17 @@ class ContractServiceTest {
     @Mock
     private PropertyOwnershipChecker propertyOwnershipChecker;
 
-    @InjectMocks
     private ContractService contractService;
+
+    @BeforeEach
+    void setUp() {
+        contractService = new ContractService(contractRepository, offerClient, propertyOwnershipChecker, FIXED_CLOCK);
+    }
 
     @Test
     void shouldCreateDraftContractFromAcceptedOffer_withBothPartiesAndBigDecimalRent() {
         Long currentUserId = 10L;
-        LocalDate start = LocalDate.now().plusDays(1);
+        LocalDate start = TODAY; // 2026-12-01 (today on fixed clock -> accepted)
         LocalDate end = start.plusMonths(12);
         CreateContractRequest request = new CreateContractRequest(100L, start, end);
 
@@ -76,7 +87,7 @@ class ContractServiceTest {
     void shouldRecordPropertyOwnerId_whenAgentCreatesContract() {
         Long propertyOwnerId = 10L;
         Long agentId = 11L;
-        LocalDate start = LocalDate.now().plusDays(1);
+        LocalDate start = TODAY.plusDays(1);
         LocalDate end = start.plusMonths(12);
         CreateContractRequest request = new CreateContractRequest(101L, start, end);
 
@@ -99,7 +110,7 @@ class ContractServiceTest {
 
     @Test
     void shouldRejectContract_whenOfferIsNotAccepted() {
-        LocalDate start = LocalDate.now().plusDays(1);
+        LocalDate start = TODAY.plusDays(1);
         CreateContractRequest request = new CreateContractRequest(100L, start, start.plusMonths(6));
 
         OfferSnapshot pendingOffer = new OfferSnapshot(
@@ -113,7 +124,7 @@ class ContractServiceTest {
 
     @Test
     void shouldRejectContract_whenOfferAlreadyHasContract() {
-        LocalDate start = LocalDate.now().plusDays(1);
+        LocalDate start = TODAY.plusDays(1);
         CreateContractRequest request = new CreateContractRequest(100L, start, start.plusMonths(6));
 
         OfferSnapshot acceptedOffer = new OfferSnapshot(
@@ -130,7 +141,7 @@ class ContractServiceTest {
 
     @Test
     void shouldThrowContractConflict_whenDuplicateOfferHitsUniqueConstraintUnderRace() {
-        LocalDate start = LocalDate.now().plusDays(1);
+        LocalDate start = TODAY.plusDays(1);
         CreateContractRequest request = new CreateContractRequest(100L, start, start.plusMonths(6));
 
         OfferSnapshot acceptedOffer = new OfferSnapshot(
@@ -149,7 +160,7 @@ class ContractServiceTest {
 
     @Test
     void shouldRejectContract_whenEndDateIsNotAfterStartDate() {
-        LocalDate start = LocalDate.now().plusDays(5);
+        LocalDate start = TODAY.plusDays(5);
         CreateContractRequest request = new CreateContractRequest(100L, start, start);
 
         assertThatThrownBy(() -> contractService.createFromOffer(request, 10L))
@@ -158,8 +169,8 @@ class ContractServiceTest {
 
     @Test
     void shouldRejectContract_whenStartDateIsInThePast() {
-        LocalDate start = LocalDate.now().minusDays(1);
-        CreateContractRequest request = new CreateContractRequest(100L, start, start.plusMonths(6));
+        LocalDate yesterday = LocalDate.of(2026, 11, 30); // before fixed clock 2026-12-01
+        CreateContractRequest request = new CreateContractRequest(100L, yesterday, yesterday.plusMonths(6));
 
         assertThatThrownBy(() -> contractService.createFromOffer(request, 10L))
                 .isInstanceOf(IllegalArgumentException.class);
