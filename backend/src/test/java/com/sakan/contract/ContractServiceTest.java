@@ -1,0 +1,117 @@
+package com.sakan.contract;
+
+import com.sakan.contract.domain.Contract;
+import com.sakan.contract.domain.ContractStatus;
+import com.sakan.contract.dto.ContractResponse;
+import com.sakan.contract.dto.CreateContractRequest;
+import com.sakan.contract.repository.ContractRepository;
+import com.sakan.contract.service.ContractService;
+import com.sakan.contract.service.OfferClient;
+import com.sakan.contract.service.OfferSnapshot;
+import com.sakan.contract.service.PropertyOwnershipChecker;
+import com.sakan.support.tags.RegressionTest;
+import com.sakan.support.tags.UnitTest;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.InjectMocks;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+
+import java.math.BigDecimal;
+import java.time.LocalDate;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.when;
+
+@RegressionTest
+@UnitTest
+@ExtendWith(MockitoExtension.class)
+class ContractServiceTest {
+
+    @Mock
+    private ContractRepository contractRepository;
+
+    @Mock
+    private OfferClient offerClient;
+
+    @Mock
+    private PropertyOwnershipChecker propertyOwnershipChecker;
+
+    @InjectMocks
+    private ContractService contractService;
+
+    @Test
+    void shouldCreateDraftContractFromAcceptedOffer_withBothPartiesAndBigDecimalRent() {
+        Long currentUserId = 10L;
+        LocalDate start = LocalDate.now().plusDays(1);
+        LocalDate end = start.plusMonths(12);
+        CreateContractRequest request = new CreateContractRequest(100L, start, end);
+
+        OfferSnapshot acceptedOffer = new OfferSnapshot(
+                100L, 50L, 20L, new BigDecimal("15000.00"), "EGP", "ACCEPTED"
+        );
+
+        when(offerClient.getOfferById(100L)).thenReturn(acceptedOffer);
+        when(propertyOwnershipChecker.isOwnerOrAgent(50L, currentUserId)).thenReturn(true);
+        when(contractRepository.existsByOfferId(100L)).thenReturn(false);
+        when(contractRepository.save(any(Contract.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        ContractResponse response = contractService.createFromOffer(request, currentUserId);
+
+        assertThat(response.status()).isEqualTo(ContractStatus.DRAFT);
+        assertThat(response.ownerId()).isEqualTo(currentUserId);
+        assertThat(response.tenantId()).isEqualTo(20L);
+        assertThat(response.monthlyRent()).isEqualByComparingTo(new BigDecimal("15000.00"));
+        assertThat(response.currency()).isEqualTo("EGP");
+    }
+
+    @Test
+    void shouldRejectContract_whenOfferIsNotAccepted() {
+        LocalDate start = LocalDate.now().plusDays(1);
+        CreateContractRequest request = new CreateContractRequest(100L, start, start.plusMonths(6));
+
+        OfferSnapshot pendingOffer = new OfferSnapshot(
+                100L, 50L, 20L, new BigDecimal("15000.00"), "EGP", "PENDING"
+        );
+        when(offerClient.getOfferById(100L)).thenReturn(pendingOffer);
+
+        assertThatThrownBy(() -> contractService.createFromOffer(request, 10L))
+                .isInstanceOf(IllegalStateException.class);
+    }
+
+    @Test
+    void shouldRejectContract_whenOfferAlreadyHasContract() {
+        LocalDate start = LocalDate.now().plusDays(1);
+        CreateContractRequest request = new CreateContractRequest(100L, start, start.plusMonths(6));
+
+        OfferSnapshot acceptedOffer = new OfferSnapshot(
+                100L, 50L, 20L, new BigDecimal("15000.00"), "EGP", "ACCEPTED"
+        );
+        when(offerClient.getOfferById(100L)).thenReturn(acceptedOffer);
+        when(propertyOwnershipChecker.isOwnerOrAgent(50L, 10L)).thenReturn(true);
+        when(contractRepository.existsByOfferId(100L)).thenReturn(true);
+
+        assertThatThrownBy(() -> contractService.createFromOffer(request, 10L))
+                .isInstanceOf(IllegalStateException.class);
+    }
+
+    @Test
+    void shouldRejectContract_whenEndDateIsNotAfterStartDate() {
+        LocalDate start = LocalDate.now().plusDays(5);
+        CreateContractRequest request = new CreateContractRequest(100L, start, start);
+
+        assertThatThrownBy(() -> contractService.createFromOffer(request, 10L))
+                .isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @Test
+    void shouldRejectContract_whenStartDateIsInThePast() {
+        LocalDate start = LocalDate.now().minusDays(1);
+        CreateContractRequest request = new CreateContractRequest(100L, start, start.plusMonths(6));
+
+        assertThatThrownBy(() -> contractService.createFromOffer(request, 10L))
+                .isInstanceOf(IllegalArgumentException.class);
+    }
+}
