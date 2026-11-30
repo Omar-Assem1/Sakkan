@@ -2,8 +2,8 @@ package com.sakan.lead.service;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import com.sakan.common.exception.InvalidStatusTransitionException;
 import com.sakan.common.exception.ResourceNotFoundException;
+import com.sakan.lead.exception.LeadContactUnavailableException;
 import com.sakan.lead.domain.Lead;
 import com.sakan.lead.dto.RecordLeadResponse;
 import com.sakan.lead.repository.LeadRepository;
@@ -38,15 +38,10 @@ public class LeadService {
         if (contact == null || !linkBuilder.isValidE164(contact.getPhone())) {
             contact = userService.findById(property.getOwnerId()).orElse(null);
         }
-        if (contact == null) {
-            throw new InvalidStatusTransitionException("Listing contact is unavailable");
+        if (contact == null || !linkBuilder.isValidE164(contact.getPhone())) {
+            throw new LeadContactUnavailableException("Listing contact does not have a valid WhatsApp phone number");
         }
-        String url;
-        try {
-            url = linkBuilder.build(contact.getPhone(), property.getTitle());
-        } catch (IllegalArgumentException invalidPhone) {
-            throw new InvalidStatusTransitionException("Listing contact does not have a valid WhatsApp phone number");
-        }
+        String url = linkBuilder.build(contact.getPhone(), property.getTitle());
         Lead saved = leadRepository.save(new Lead(propertyId, visitorId));
         return new RecordLeadResponse(saved.getId(), url);
     }

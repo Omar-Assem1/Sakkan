@@ -94,7 +94,9 @@ class LeadControllerIT extends AbstractIntegrationTest {
         jdbc.update("UPDATE users SET phone = NULL WHERE id IN (?, ?)", AGENT_ID, OWNER_ID);
         mvc.perform(post("/api/leads").contentType(MediaType.APPLICATION_JSON)
                         .content("{\"propertyId\":" + published.getId() + "}"))
-                .andExpect(status().isConflict());
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.title").value("Conflict"))
+                .andExpect(jsonPath("$.type").value("https://api.sakan.com/errors/lead-contact-unavailable"));
         assertThat(leads.count()).isZero();
     }
 
