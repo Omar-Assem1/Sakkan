@@ -13,6 +13,7 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { LanguageService } from '../../../core/services/language.service';
 import { TokenStorageService } from '../../../core/services/token-storage.service';
+import { LeadService } from '../../leads/services/lead.service';
 import { ViewingSlot } from '../../viewings/models/viewing-slot.model';
 import { ViewingSlotService } from '../../viewings/services/viewing-slot.service';
 import { ViewingService } from '../../viewings/services/viewing.service';
@@ -433,6 +434,21 @@ import { PropertyService } from '../services/property.service';
                   </ul>
                 }
 
+                <button
+                  type="button"
+                  (click)="contactViaWhatsApp()"
+                  [disabled]="submittingLead()"
+                  data-testid="detail-whatsapp-btn"
+                  class="mt-4 w-full rounded-xl bg-green-600 py-2.5 px-4 text-sm font-semibold text-white shadow-2xs transition hover:bg-green-700 disabled:cursor-not-allowed disabled:opacity-50"
+                >
+                  {{ (submittingLead() ? 'PROPERTY.DETAIL.OPENING_WHATSAPP' : 'PROPERTY.DETAIL.CONTACT_WHATSAPP') | transloco }}
+                </button>
+                @if (leadError()) {
+                  <p role="alert" data-testid="detail-lead-error" class="mt-2 text-xs text-rose-700 dark:text-rose-300">
+                    {{ 'PROPERTY.DETAIL.WHATSAPP_ERROR' | transloco }}
+                  </p>
+                }
+
                 @if (prop.status === 'PUBLISHED') {
                   <a
                     [routerLink]="['/viewings/availability', prop.id]"
@@ -572,6 +588,7 @@ export class PropertyDetailComponent implements OnInit {
   private readonly imageService = inject(PropertyImageService);
   private readonly slotService = inject(ViewingSlotService);
   private readonly viewingService = inject(ViewingService);
+  private readonly leadService = inject(LeadService);
   private readonly tokenStorage = inject(TokenStorageService);
   private readonly languageService = inject(LanguageService);
 
@@ -593,6 +610,25 @@ export class PropertyDetailComponent implements OnInit {
   readonly submittingBooking = signal(false);
   readonly bookingSuccess = signal(false);
   readonly bookingErrorKey = signal<string | null>(null);
+  readonly submittingLead = signal(false);
+  readonly leadError = signal(false);
+
+  contactViaWhatsApp(): void {
+    const property = this.property();
+    if (!property || this.submittingLead()) return;
+    this.submittingLead.set(true);
+    this.leadError.set(false);
+    this.leadService.recordWhatsAppLead(property.id).subscribe({
+      next: (lead) => {
+        this.submittingLead.set(false);
+        window.location.assign(lead.whatsappUrl);
+      },
+      error: () => {
+        this.submittingLead.set(false);
+        this.leadError.set(true);
+      },
+    });
+  }
 
   readonly isRtl = computed(() => this.languageService.currentLang() === 'ar');
 
