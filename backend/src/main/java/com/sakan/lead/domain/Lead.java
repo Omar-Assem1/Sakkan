@@ -27,6 +27,9 @@ public class Lead {
     @Column(name = "user_id", updatable = false)
     private Long userId;
 
+    @Column(nullable = false, length = 30)
+    private String channel = "WHATSAPP";
+
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 20)
     private LeadStatus status = LeadStatus.NEW;
@@ -67,6 +70,22 @@ public class Lead {
 
     public void setUserId(Long userId) {
         this.userId = userId;
+    }
+
+    public Long getInterestedUserId() {
+        return userId;
+    }
+
+    public void setInterestedUserId(Long interestedUserId) {
+        this.userId = interestedUserId;
+    }
+
+    public String getChannel() {
+        return channel;
+    }
+
+    public void setChannel(String channel) {
+        this.channel = channel;
     }
 
     public LeadStatus getStatus() {
