@@ -1,6 +1,7 @@
 package com.sakan.maintenance.domain;
 
 import java.time.Instant;
+import java.util.Objects;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -87,6 +88,22 @@ public class MaintenanceTicket {
         ticket.createdAt = now;
         ticket.updatedAt = now;
         return ticket;
+    }
+
+    public void assignTo(Long staffId, Instant updatedAt) {
+        this.assignedStaffId = Objects.requireNonNull(staffId, "staffId must not be null");
+        this.status = TicketStatus.ASSIGNED;
+        this.updatedAt = Objects.requireNonNull(updatedAt, "updatedAt must not be null");
+    }
+
+    public void startWork(Instant updatedAt) {
+        this.status = TicketStatus.IN_PROGRESS;
+        this.updatedAt = Objects.requireNonNull(updatedAt, "updatedAt must not be null");
+    }
+
+    public void resolve(Instant updatedAt) {
+        this.status = TicketStatus.RESOLVED;
+        this.updatedAt = Objects.requireNonNull(updatedAt, "updatedAt must not be null");
     }
 
     @PrePersist

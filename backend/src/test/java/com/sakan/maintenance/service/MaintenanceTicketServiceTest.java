@@ -55,6 +55,12 @@ class MaintenanceTicketServiceTest {
     private ActiveLeaseLookup activeLeaseLookup;
 
     @Mock
+    private PropertyOwnershipLookup propertyOwnershipLookup;
+
+    @Mock
+    private MaintenanceStaffLookup maintenanceStaffLookup;
+
+    @Mock
     private StatusTransitionService statusTransitionService;
 
     private MaintenanceTicketService service;
@@ -63,7 +69,12 @@ class MaintenanceTicketServiceTest {
     void setUp() {
         Clock fixedClock = Clock.fixed(FIXED_NOW, ZoneOffset.UTC);
         service = new MaintenanceTicketServiceImpl(
-                ticketRepository, activeLeaseLookup, statusTransitionService, fixedClock);
+                ticketRepository,
+                activeLeaseLookup,
+                propertyOwnershipLookup,
+                maintenanceStaffLookup,
+                statusTransitionService,
+                fixedClock);
     }
 
     @Test
