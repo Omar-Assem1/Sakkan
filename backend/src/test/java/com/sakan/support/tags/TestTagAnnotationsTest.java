@@ -62,6 +62,13 @@ class TestTagAnnotationsTest {
         assertThat(tagsOf("com.sakan.common.i18n.LocalisedApiResponsesIT")).contains("regression", "integration");
     }
 
+    @Test
+    @DisplayName("Milestone 2 SKN-59 Property Detail suite is tagged with @RegressionTest")
+    void milestone2PropertyDetailTestsAreTaggedRegression() throws ClassNotFoundException {
+        assertThat(tagsOf("com.sakan.property.service.PropertyDetailEndpointTest")).contains("regression", "unit");
+        assertThat(tagsOf("com.sakan.property.web.PropertyDetailIT")).contains("regression", "integration");
+    }
+
     private static Set<String> tagsOf(String className) throws ClassNotFoundException {
         return tagsOf(Class.forName(className));
     }
