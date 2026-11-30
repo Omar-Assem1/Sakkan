@@ -274,6 +274,20 @@ describe('PropertyDetailComponent', () => {
     expect(whatsappBtn.disabled).toBe(true);
   });
 
+  it('hides Make Offer button when listing is not PUBLISHED and handles empty gallery', () => {
+    imageServiceSpy.list.mockReturnValue(of([]));
+    propertyServiceSpy.getProperty.mockReturnValue(
+      of({ ...MOCK_PROPERTY, status: 'RENTED', images: [] }),
+    );
+    tokenStorage.saveRole('BUYER_TENANT');
+    tokenStorage.saveToken(createJwt({ sub: '25', roles: ['BUYER_TENANT'] }));
+    component.ngOnInit();
+    fixture.detectChanges();
+
+    expect(component.images().length).toBe(0);
+    expect(fixture.nativeElement.querySelector('[data-testid="detail-make-offer-btn"]')).toBeNull();
+  });
+
   it('uses strictly logical Tailwind CSS classes', () => {
     const allElements = fixture.nativeElement.querySelectorAll('*');
     allElements.forEach((el: Element) => {
