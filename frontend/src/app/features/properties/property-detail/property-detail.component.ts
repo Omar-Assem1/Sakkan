@@ -434,21 +434,6 @@ import { PropertyService } from '../services/property.service';
                   </ul>
                 }
 
-                <button
-                  type="button"
-                  (click)="contactViaWhatsApp()"
-                  [disabled]="submittingLead()"
-                  data-testid="detail-whatsapp-btn"
-                  class="mt-4 w-full rounded-xl bg-green-600 py-2.5 px-4 text-sm font-semibold text-white shadow-2xs transition hover:bg-green-700 disabled:cursor-not-allowed disabled:opacity-50"
-                >
-                  {{ (submittingLead() ? 'PROPERTY.DETAIL.OPENING_WHATSAPP' : 'PROPERTY.DETAIL.CONTACT_WHATSAPP') | transloco }}
-                </button>
-                @if (leadError()) {
-                  <p role="alert" data-testid="detail-lead-error" class="mt-2 text-xs text-rose-700 dark:text-rose-300">
-                    {{ 'PROPERTY.DETAIL.WHATSAPP_ERROR' | transloco }}
-                  </p>
-                }
-
                 @if (prop.status === 'PUBLISHED') {
                   <a
                     [routerLink]="['/viewings/availability', prop.id]"
@@ -563,6 +548,21 @@ import { PropertyService } from '../services/property.service';
                   >
                     {{ 'VIEWINGS.REQUEST.SUBMIT' | transloco }}
                   </button>
+                }
+
+                <button
+                  type="button"
+                  (click)="contactViaWhatsApp()"
+                  [disabled]="submittingLead()"
+                  data-testid="detail-whatsapp-btn"
+                  class="mt-4 w-full rounded-xl bg-green-600 py-2.5 px-4 text-sm font-semibold text-white shadow-2xs transition hover:bg-green-700 disabled:cursor-not-allowed disabled:opacity-50"
+                >
+                  {{ (submittingLead() ? 'PROPERTY.DETAIL.OPENING_WHATSAPP' : 'PROPERTY.DETAIL.CONTACT_WHATSAPP') | transloco }}
+                </button>
+                @if (leadError()) {
+                  <p role="alert" data-testid="detail-lead-error" class="mt-2 text-xs text-rose-700 dark:text-rose-300">
+                    {{ 'PROPERTY.DETAIL.WHATSAPP_ERROR' | transloco }}
+                  </p>
                 }
 
                 <div class="mt-4 border-t border-slate-100 pt-4 text-center dark:border-slate-800">
