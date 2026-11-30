@@ -13,6 +13,8 @@ import com.sakan.property.domain.Property;
 
 public interface PropertyRepository extends JpaRepository<Property, Long>, JpaSpecificationExecutor<Property> {
 
+    java.util.List<Property> findByOwnerIdOrAgentId(Long ownerId, Long agentId);
+
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select p from Property p where p.id = :id")
     java.util.Optional<Property> findByIdForUpdate(@Param("id") Long id);

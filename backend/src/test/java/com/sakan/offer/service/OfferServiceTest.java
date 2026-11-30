@@ -30,6 +30,7 @@ import com.sakan.common.security.AuthenticatedUser;
 import com.sakan.offer.domain.Offer;
 import com.sakan.offer.domain.OfferStatus;
 import com.sakan.offer.dto.CreateOfferRequest;
+import com.sakan.offer.dto.OfferActionRequest;
 import com.sakan.offer.repository.OfferRepository;
 import com.sakan.property.domain.Property;
 import com.sakan.property.domain.PropertyStatus;
@@ -138,6 +139,49 @@ class OfferServiceTest {
 
         assertThrows(IllegalArgumentException.class, () -> service.createOffer(request, BUYER));
         verify(offerRepository, never()).saveAndFlush(any());
+    }
+
+    @Test
+    void ownerCanCounterPendingOfferAndBuyerCanAcceptCounter() {
+        property.setOwnerId(30L);
+        AuthenticatedUser owner = new AuthenticatedUser(30L, java.util.Set.of(AuthenticatedUser.OWNER));
+        Offer offer = new Offer(10L, 20L, new BigDecimal("125000.00"), Currency.EGP,
+                "Interested", Instant.now().plusSeconds(86400));
+        when(offerRepository.findById(55L)).thenReturn(Optional.of(offer));
+        when(propertyRepository.findById(10L)).thenReturn(Optional.of(property));
+        when(offerRepository.saveAndFlush(any(Offer.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        var counter = service.counterOffer(55L, new OfferActionRequest(new BigDecimal("140000.00"),
+                Currency.USD, "Counter", null), owner);
+        assertEquals(OfferStatus.COUNTERED, counter.status());
+        assertEquals(new BigDecimal("140000.00"), counter.amount());
+        assertEquals(Currency.USD, counter.currency());
+
+        var accepted = service.acceptOffer(55L, BUYER);
+        assertEquals(OfferStatus.ACCEPTED, accepted.status());
+    }
+
+    @Test
+    void buyerCannotCounterAndUnrelatedOwnerCannotAccept() {
+        Offer offer = new Offer(10L, 20L, new BigDecimal("125000.00"), Currency.EGP,
+                null, Instant.now().plusSeconds(86400));
+        when(offerRepository.findById(55L)).thenReturn(Optional.of(offer));
+        AuthenticatedUser owner = new AuthenticatedUser(30L, java.util.Set.of(AuthenticatedUser.OWNER));
+        when(propertyRepository.findById(10L)).thenReturn(Optional.of(property));
+
+        assertThrows(ForbiddenOperationException.class, () -> service.counterOffer(55L,
+                new OfferActionRequest(new BigDecimal("140000.00"), Currency.EGP, null, null), BUYER));
+        assertThrows(ForbiddenOperationException.class, () -> service.acceptOffer(55L, owner));
+        verify(offerRepository, never()).saveAndFlush(any(Offer.class));
+    }
+
+    @Test
+    void buyerCannotAcceptOwnPendingOffer() {
+        Offer offer = new Offer(10L, 20L, new BigDecimal("125000.00"), Currency.EGP,
+                null, Instant.now().plusSeconds(86400));
+        when(offerRepository.findById(55L)).thenReturn(Optional.of(offer));
+        assertThrows(ForbiddenOperationException.class, () -> service.acceptOffer(55L, BUYER));
+        verify(offerRepository, never()).saveAndFlush(any(Offer.class));
     }
 
     private static CreateOfferRequest request(Instant expiry, String message) {

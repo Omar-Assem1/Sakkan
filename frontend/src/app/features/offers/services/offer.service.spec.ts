@@ -1,54 +1,79 @@
-import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { provideHttpClient } from '@angular/common/http';
+import {
+  HttpTestingController,
+  provideHttpClientTesting,
+} from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
-import { OfferResponse } from '../models/offer.model';
 import { OfferService } from './offer.service';
+import { Offer } from '../models/offer.model';
 
 describe('OfferService', () => {
   let service: OfferService;
-  let httpMock: HttpTestingController;
+  let http: HttpTestingController;
+
+  const offer: Offer = {
+    id: 12,
+    propertyId: 5,
+    buyerId: 2,
+    amount: 120000,
+    currency: 'EGP',
+    message: 'Interested',
+    status: 'PENDING',
+    expiresAt: '2026-12-10T00:00:00Z',
+    createdAt: '2026-11-30T00:00:00Z',
+    updatedAt: '2026-11-30T00:00:00Z',
+  };
 
   beforeEach(() => {
     TestBed.configureTestingModule({
-      providers: [provideHttpClient(), provideHttpClientTesting()],
+      providers: [OfferService, provideHttpClient(), provideHttpClientTesting()],
     });
     service = TestBed.inject(OfferService);
-    httpMock = TestBed.inject(HttpTestingController);
+    http = TestBed.inject(HttpTestingController);
   });
 
-  afterEach(() => {
-    httpMock.verify();
+  afterEach(() => http.verify());
+
+  it('loads the authenticated user’s sent and received offers', () => {
+    service.getMyOffers().subscribe((offers) => expect(offers).toEqual([offer]));
+
+    const req = http.expectOne('/api/offers/my');
+    expect(req.request.method).toBe('GET');
+    req.flush([offer]);
   });
 
-  it('posts a new offer to /api/offers', () => {
-    const response: OfferResponse = {
-      id: 1,
-      propertyId: 42,
-      buyerId: 25,
-      amount: 7000000,
-      currency: 'EGP',
-      message: 'Serious buyer',
-      status: 'PENDING',
-      expiresAt: '2026-12-07T10:00:00Z',
-      createdAt: '2026-11-30T10:00:00Z',
-      updatedAt: '2026-11-30T10:00:00Z',
-    };
+  it('submits an offer including its optional expiry', () => {
+    const expiry = '2026-12-10T00:00:00Z';
 
-    service
-      .submitOffer({ propertyId: 42, amount: 7000000, currency: 'EGP', message: 'Serious buyer' })
-      .subscribe((res) => {
-        expect(res.id).toBe(1);
-        expect(res.status).toBe('PENDING');
-      });
+    service.createOffer(5, 120000, 'EGP', 'Interested', expiry).subscribe();
 
-    const req = httpMock.expectOne('/api/offers');
+    const req = http.expectOne('/api/offers');
     expect(req.request.method).toBe('POST');
     expect(req.request.body).toEqual({
-      propertyId: 42,
-      amount: 7000000,
+      propertyId: 5,
+      amount: 120000,
       currency: 'EGP',
-      message: 'Serious buyer',
+      message: 'Interested',
+      expiresAt: expiry,
     });
-    req.flush(response);
+    req.flush(offer);
+  });
+
+  it('routes counter, accept, and reject actions to their endpoints', () => {
+    service.counter(12, { amount: 125000, currency: 'EGP', message: 'Counter' }).subscribe();
+
+    const counter = http.expectOne('/api/offers/12/counter');
+    expect(counter.request.method).toBe('PATCH');
+    counter.flush({ ...offer, amount: 125000, status: 'COUNTERED' });
+
+    service.accept(12).subscribe();
+    const accept = http.expectOne('/api/offers/12/accept');
+    expect(accept.request.method).toBe('PATCH');
+    accept.flush({ ...offer, status: 'ACCEPTED' });
+
+    service.reject(12).subscribe();
+    const reject = http.expectOne('/api/offers/12/reject');
+    expect(reject.request.method).toBe('PATCH');
+    reject.flush({ ...offer, status: 'REJECTED' });
   });
 });

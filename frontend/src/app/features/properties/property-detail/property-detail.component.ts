@@ -13,8 +13,8 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { LanguageService } from '../../../core/services/language.service';
 import { TokenStorageService } from '../../../core/services/token-storage.service';
-import { LeadService } from '../../leads/services/lead.service';
 import { OfferService } from '../../offers/services/offer.service';
+import { LeadService } from '../../leads/services/lead.service';
 import { ViewingSlot } from '../../viewings/models/viewing-slot.model';
 import { ViewingSlotService } from '../../viewings/services/viewing-slot.service';
 import { ViewingService } from '../../viewings/services/viewing.service';
@@ -460,6 +460,28 @@ import { PropertyService } from '../services/property.service';
               <div
                 class="rounded-2xl border border-slate-200 bg-white p-6 shadow-2xs dark:border-slate-800 dark:bg-slate-900"
               >
+                @if (canSubmitOffer() && prop.status === 'PUBLISHED') {
+                  <form data-testid="detail-offer-form" class="mb-6 space-y-3 border-b border-slate-100 pb-5 dark:border-slate-800" (ngSubmit)="submitOffer()">
+                    <h2 class="text-lg font-bold text-slate-900 dark:text-slate-100">{{ 'OFFERS.MAKE_TITLE' | transloco }}</h2>
+                    <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300">{{ 'OFFERS.AMOUNT' | transloco }}
+                      <input type="number" name="offerAmount" min="0.01" step="0.01" required [ngModel]="offerAmount()" (ngModelChange)="offerAmount.set($event)" class="mt-1 w-full rounded-lg border border-slate-300 bg-white p-2 text-sm dark:border-slate-700 dark:bg-slate-800" />
+                    </label>
+                    <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300">{{ 'OFFERS.CURRENCY' | transloco }}
+                      <select name="offerCurrency" [ngModel]="offerCurrency()" (ngModelChange)="offerCurrency.set($event)" class="mt-1 w-full rounded-lg border border-slate-300 bg-white p-2 text-sm dark:border-slate-700 dark:bg-slate-800">
+                        <option value="EGP">EGP</option><option value="USD">USD</option>
+                      </select>
+                    </label>
+                    <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300">{{ 'OFFERS.MESSAGE' | transloco }}
+                      <textarea name="offerMessage" maxlength="1000" rows="2" [ngModel]="offerMessage()" (ngModelChange)="offerMessage.set($event)" class="mt-1 w-full rounded-lg border border-slate-300 bg-white p-2 text-sm dark:border-slate-700 dark:bg-slate-800"></textarea>
+                    </label>
+                    <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300">{{ 'OFFERS.EXPIRY' | transloco }}
+                      <input type="datetime-local" name="offerExpiry" [min]="minExpiry" [ngModel]="offerExpiry()" (ngModelChange)="offerExpiry.set($event)" class="mt-1 w-full rounded-lg border border-slate-300 bg-white p-2 text-sm dark:border-slate-700 dark:bg-slate-800" />
+                    </label>
+                    @if (offerError()) { <p role="alert" class="text-xs text-rose-700">{{ offerError()! | transloco }}</p> }
+                    @if (offerSent()) { <p role="status" class="text-xs text-emerald-700">{{ 'OFFERS.SUBMITTED' | transloco }}</p> }
+                    <button type="submit" [disabled]="submittingOffer() || offerAmount() === null || offerAmount()! <= 0" class="w-full rounded-xl bg-emerald-600 px-4 py-2.5 text-sm font-semibold text-white disabled:opacity-50">{{ 'OFFERS.SUBMIT' | transloco }}</button>
+                  </form>
+                }
                 <h2 class="text-lg font-bold text-slate-900 dark:text-slate-100">
                   {{ 'VIEWINGS.REQUEST.TITLE' | transloco }}
                 </h2>
@@ -576,87 +598,6 @@ import { PropertyService } from '../services/property.service';
                   </p>
                 }
 
-                @if (canMakeOffer()) {
-                  <button
-                    type="button"
-                    (click)="openOfferModal()"
-                    data-testid="detail-make-offer-btn"
-                    class="mt-3 w-full rounded-xl border border-emerald-600 bg-white py-2.5 ps-4 pe-4 text-sm font-semibold text-emerald-700 shadow-2xs transition hover:bg-emerald-50 dark:border-emerald-500 dark:bg-slate-900 dark:text-emerald-300 dark:hover:bg-emerald-950/40"
-                  >
-                    {{ 'PROPERTY.DETAIL.MAKE_OFFER' | transloco }}
-                  </button>
-                }
-
-                @if (offerSuccess()) {
-                  <div
-                    role="status"
-                    data-testid="detail-offer-success"
-                    class="mt-3 rounded-xl bg-emerald-50 p-3 text-xs font-medium text-emerald-800 ring-1 ring-emerald-200 dark:bg-emerald-950/50 dark:text-emerald-200 dark:ring-emerald-800/80"
-                  >
-                    {{ 'PROPERTY.DETAIL.OFFER_SUCCESS' | transloco }}
-                  </div>
-                }
-
-                @if (showOfferModal()) {
-                  <div
-                    data-testid="detail-offer-modal"
-                    class="mt-4 rounded-xl border border-slate-200 bg-slate-50 p-4 dark:border-slate-700 dark:bg-slate-800/70"
-                  >
-                    <h3 class="text-sm font-bold text-slate-900 dark:text-slate-100">
-                      {{ 'PROPERTY.DETAIL.MAKE_OFFER' | transloco }}
-                    </h3>
-                    @if (offerErrorKey()) {
-                      <p role="alert" class="mt-2 text-xs text-rose-700 dark:text-rose-300">
-                        {{ offerErrorKey()! | transloco }}
-                      </p>
-                    }
-                    <div class="mt-3 space-y-2.5">
-                      <div>
-                        <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300">
-                          {{ 'PROPERTY.DETAIL.OFFER_AMOUNT' | transloco }} ({{ prop.currency }})
-                        </label>
-                        <input
-                          type="number"
-                          min="1"
-                          [ngModel]="offerAmount()"
-                          (ngModelChange)="offerAmount.set($event)"
-                          data-testid="detail-offer-amount"
-                          class="mt-1 w-full rounded-lg border border-slate-300 bg-white ps-3 pe-3 py-1.5 text-sm text-slate-900 dark:border-slate-600 dark:bg-slate-900 dark:text-slate-100"
-                        />
-                      </div>
-                      <div>
-                        <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300">
-                          {{ 'PROPERTY.DETAIL.OFFER_MESSAGE' | transloco }}
-                        </label>
-                        <textarea
-                          rows="2"
-                          [ngModel]="offerMessage()"
-                          (ngModelChange)="offerMessage.set($event)"
-                          data-testid="detail-offer-message"
-                          class="mt-1 w-full rounded-lg border border-slate-300 bg-white ps-3 pe-3 py-1.5 text-xs text-slate-900 dark:border-slate-600 dark:bg-slate-900 dark:text-slate-100"
-                        ></textarea>
-                      </div>
-                      <div class="flex items-center justify-end gap-2">
-                        <button
-                          type="button"
-                          (click)="showOfferModal.set(false)"
-                          class="rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-medium text-slate-700 dark:border-slate-600 dark:text-slate-200"
-                        >
-                          {{ 'PROPERTY.DETAIL.CANCEL' | transloco }}
-                        </button>
-                        <button
-                          type="button"
-                          (click)="submitOffer()"
-                          [disabled]="submittingOffer() || !offerAmount() || offerAmount()! <= 0"
-                          data-testid="detail-offer-submit"
-                          class="rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-emerald-700 disabled:opacity-50"
-                        >
-                          {{ 'PROPERTY.DETAIL.SUBMIT_OFFER' | transloco }}
-                        </button>
-                      </div>
-                    </div>
-                  </div>
-                }
 
                 <div class="mt-4 border-t border-slate-100 pt-4 text-center dark:border-slate-800">
                   <a
@@ -681,8 +622,8 @@ export class PropertyDetailComponent implements OnInit {
   private readonly imageService = inject(PropertyImageService);
   private readonly slotService = inject(ViewingSlotService);
   private readonly viewingService = inject(ViewingService);
-  private readonly leadService = inject(LeadService);
   private readonly offerService = inject(OfferService);
+  private readonly leadService = inject(LeadService);
   private readonly tokenStorage = inject(TokenStorageService);
   private readonly languageService = inject(LanguageService);
 
@@ -704,64 +645,21 @@ export class PropertyDetailComponent implements OnInit {
   readonly submittingBooking = signal(false);
   readonly bookingSuccess = signal(false);
   readonly bookingErrorKey = signal<string | null>(null);
+  readonly offerAmount = signal<number | null>(null);
+  readonly offerCurrency = signal<'EGP' | 'USD'>('EGP');
+  readonly offerMessage = signal('');
+  readonly offerExpiry = signal('');
+  readonly minExpiry = toLocalDateTimeInput(new Date(Date.now() + 60_000));
+  readonly submittingOffer = signal(false);
+  readonly offerSent = signal(false);
+  readonly offerError = signal<string | null>(null);
   readonly submittingLead = signal(false);
   readonly leadError = signal(false);
-  readonly showOfferModal = signal(false);
-  readonly offerAmount = signal<number | null>(null);
-  readonly offerMessage = signal('');
-  readonly submittingOffer = signal(false);
-  readonly offerSuccess = signal(false);
-  readonly offerErrorKey = signal<string | null>(null);
 
   readonly isContactUnavailable = computed(() => {
     const prop = this.property();
     return prop != null && 'contactPhone' in prop && !prop.contactPhone;
   });
-
-  readonly canMakeOffer = computed(() => {
-    const prop = this.property();
-    if (!prop || prop.status !== 'PUBLISHED') return false;
-    if (!this.tokenStorage.isAuthenticated() || this.canManageProperty()) return false;
-    return this.tokenStorage.hasRole('BUYER_TENANT');
-  });
-
-  openOfferModal(): void {
-    const prop = this.property();
-    if (!prop) return;
-    this.offerAmount.set(prop.price);
-    this.offerErrorKey.set(null);
-    this.offerSuccess.set(false);
-    this.showOfferModal.set(true);
-  }
-
-  submitOffer(): void {
-    const prop = this.property();
-    const amount = this.offerAmount();
-    if (!prop || !amount || amount <= 0 || this.submittingOffer()) return;
-    this.submittingOffer.set(true);
-    this.offerErrorKey.set(null);
-    this.offerService
-      .submitOffer({
-        propertyId: prop.id,
-        amount,
-        currency: prop.currency,
-        message: this.offerMessage().trim() || null,
-      })
-      .subscribe({
-        next: () => {
-          this.submittingOffer.set(false);
-          this.showOfferModal.set(false);
-          this.offerSuccess.set(true);
-          this.offerMessage.set('');
-        },
-        error: (err: HttpErrorResponse) => {
-          this.submittingOffer.set(false);
-          this.offerErrorKey.set(
-            err.status === 409 ? 'PROPERTY.DETAIL.OFFER_CONFLICT' : 'PROPERTY.DETAIL.OFFER_ERROR',
-          );
-        },
-      });
-  }
 
   contactViaWhatsApp(): void {
     const property = this.property();
@@ -803,6 +701,26 @@ export class PropertyDetailComponent implements OnInit {
     if (this.canManageProperty()) return false;
     return this.tokenStorage.hasRole('BUYER_TENANT', 'OWNER', 'AGENT');
   });
+
+  readonly canSubmitOffer = computed(() => this.tokenStorage.hasRole('BUYER_TENANT') && !this.canManageProperty());
+
+  submitOffer(): void {
+    const prop = this.property();
+    const amount = Number(this.offerAmount());
+    if (!prop || !Number.isFinite(amount) || amount <= 0 || this.submittingOffer()) return;
+    this.offerError.set(null);
+    this.offerSent.set(false);
+    const expiry = this.offerExpiry();
+    if (expiry && new Date(expiry).getTime() <= Date.now()) {
+      this.offerError.set('OFFERS.ERRORS.EXPIRY');
+      return;
+    }
+    this.submittingOffer.set(true);
+    this.offerService.createOffer(prop.id, amount, this.offerCurrency(), this.offerMessage().trim(), expiry ? new Date(expiry).toISOString() : undefined).subscribe({
+      next: () => { this.submittingOffer.set(false); this.offerSent.set(true); this.offerMessage.set(''); },
+      error: (err: HttpErrorResponse) => { this.submittingOffer.set(false); this.offerError.set(err.status === 409 ? 'OFFERS.ERRORS.CONFLICT' : err.status === 403 ? 'OFFERS.ERRORS.FORBIDDEN' : 'OFFERS.ERRORS.SUBMIT'); },
+    });
+  }
 
   readonly propertyTypeName = computed(() => {
     const prop = this.property();
@@ -959,4 +877,9 @@ export class PropertyDetailComponent implements OnInit {
       },
     });
   }
+}
+
+function toLocalDateTimeInput(value: Date): string {
+  const local = new Date(value.getTime() - value.getTimezoneOffset() * 60_000);
+  return local.toISOString().slice(0, 16);
 }
