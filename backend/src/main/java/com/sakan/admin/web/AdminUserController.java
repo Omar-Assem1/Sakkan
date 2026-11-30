@@ -3,6 +3,7 @@ package com.sakan.admin.web;
 import com.sakan.admin.dto.AdminUserSearchCriteria;
 import com.sakan.admin.dto.AdminUserResponse;
 import com.sakan.admin.dto.RoleChangeRequest;
+import com.sakan.admin.dto.CreateMaintenanceStaffRequest;
 import com.sakan.admin.service.AdminUserService;
 import com.sakan.common.response.PageResponse;
 import com.sakan.common.security.CurrentUserProvider;
@@ -13,6 +14,7 @@ import jakarta.validation.Valid;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
 import org.springframework.http.ResponseEntity;
+import org.springframework.http.HttpStatus;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
@@ -50,6 +52,15 @@ public class AdminUserController {
         long actorId = currentUser.require().id();
         service.assertAdmin(actorId);
         return ResponseEntity.ok(service.grantRole(actorId, id, request.role()));
+    }
+
+    @PostMapping
+    @Operation(summary = "Create an enabled maintenance staff account")
+    public ResponseEntity<AdminUserResponse> createMaintenanceStaff(
+            @Valid @RequestBody CreateMaintenanceStaffRequest request) {
+        long actorId = currentUser.require().id();
+        service.assertAdmin(actorId);
+        return ResponseEntity.status(HttpStatus.CREATED).body(service.createMaintenanceStaff(actorId, request));
     }
 
     @DeleteMapping("/{id}/roles/{role}")

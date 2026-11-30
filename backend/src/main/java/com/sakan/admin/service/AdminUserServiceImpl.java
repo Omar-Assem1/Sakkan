@@ -1,14 +1,20 @@
 package com.sakan.admin.service;
 
 import com.sakan.admin.dto.AdminUserResponse;
+import com.sakan.admin.dto.CreateMaintenanceStaffRequest;
 import com.sakan.admin.dto.AdminUserSearchCriteria;
 import com.sakan.common.exception.ForbiddenOperationException;
+import com.sakan.common.exception.DuplicateEmailException;
+import com.sakan.common.exception.DuplicateUsernameException;
 import com.sakan.common.exception.ResourceNotFoundException;
 import com.sakan.common.exception.RoleConflictException;
 import com.sakan.common.response.PageResponse;
 import com.sakan.user.domain.RoleName;
+import com.sakan.user.domain.AuthProvider;
 import com.sakan.user.domain.User;
+import com.sakan.user.repository.UserRepository;
 import com.sakan.user.service.UserService;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
@@ -20,6 +26,8 @@ import org.springframework.transaction.annotation.Transactional;
 public class AdminUserServiceImpl implements AdminUserService {
     private final UserService userService;
     private final AdminUserMapper mapper;
+    private final UserRepository userRepository;
+    private final PasswordEncoder passwordEncoder;
 
     @Override
     @Transactional(readOnly = true)
@@ -54,6 +62,25 @@ public class AdminUserServiceImpl implements AdminUserService {
         if (role == RoleName.ADMIN && userService.countByRole(RoleName.ADMIN) <= 1)
             throw new RoleConflictException("The last admin cannot be demoted");
         return mapper.toResponse(userService.revokeRole(targetId, role));
+    }
+
+    @Override
+    public AdminUserResponse createMaintenanceStaff(long actorId, CreateMaintenanceStaffRequest request) {
+        String username = request.username().trim();
+        String email = request.email().trim().toLowerCase(java.util.Locale.ROOT);
+        if (userRepository.existsByUsername(username)) throw new DuplicateUsernameException();
+        if (userRepository.existsByEmailIgnoreCase(email)) throw new DuplicateEmailException();
+
+        User user = userRepository.saveAndFlush(User.builder()
+                .username(username)
+                .email(email)
+                .passwordHash(passwordEncoder.encode(request.password()))
+                .phone(request.phone().trim())
+                .authProvider(AuthProvider.LOCAL)
+                .enabled(true)
+                .build());
+        userRepository.grantRole(user.getId(), RoleName.MAINTENANCE_STAFF.name(), actorId);
+        return mapper.toResponse(userRepository.findById(user.getId()).orElseThrow());
     }
 
     @Override
