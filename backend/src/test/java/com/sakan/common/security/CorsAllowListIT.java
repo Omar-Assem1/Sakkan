@@ -1,6 +1,8 @@
 package com.sakan.common.security;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.options;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -38,5 +40,17 @@ class CorsAllowListIT extends AbstractIntegrationTest {
                         .header(HttpHeaders.ACCESS_CONTROL_REQUEST_METHOD, "POST"))
                 .andExpect(status().isForbidden())
                 .andExpect(header().doesNotExist(HttpHeaders.ACCESS_CONTROL_ALLOW_ORIGIN));
+    }
+
+    @Test
+    void documentsRateLimitResponsesAndRetryAfterHeaderInOpenApi() throws Exception {
+        mockMvc.perform(get("/v3/api-docs"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.paths['/api/auth/login'].post.responses.429.description")
+                        .value("Too many failed login attempts; retry after the Retry-After interval."))
+                .andExpect(jsonPath("$.paths['/api/auth/login'].post.responses.429.headers['Retry-After'].description")
+                        .value("Seconds before another login attempt is accepted."))
+                .andExpect(jsonPath("$.paths['/api/auth/admin/login'].post.responses.429.description")
+                        .value("Too many failed login attempts; retry after the Retry-After interval."));
     }
 }

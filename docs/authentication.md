@@ -45,4 +45,4 @@ This note describes the implementation in `backend/src/main/java/com/sakan`. The
 
 Set `CORS_ALLOWED_ORIGINS` to exact origins such as `https://sakan.example,https://admin.sakan.example`. Do not include paths or use `*`. The default `http://localhost:4200` is for local development. `app.security.login-rate-limit.max-attempts` and `window-minutes` default to 5 and 15.
 
-Swagger describes the bearer JWT scheme at `/swagger-ui.html`. The API uses Problem Details JSON for authentication/authorization failures (401/403) and 429 rate-limit responses. CORS does not require a database migration.
+Swagger describes the bearer JWT scheme at `/swagger-ui.html`; both login operations document the 401 failure and 429 response, including the `Retry-After` header. The checked-in `docs/openapi.json` includes the same rate-limit response contract. CORS and rate limiting are in-memory/configuration concerns and require no database migration or Flyway change.
