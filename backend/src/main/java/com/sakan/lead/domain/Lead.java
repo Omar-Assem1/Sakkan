@@ -24,11 +24,12 @@ public class Lead {
     @Column(name = "property_id", nullable = false, updatable = false)
     private Long propertyId;
 
-    @Column(name = "user_id", updatable = false)
-    private Long userId;
+    @Column(name = "interested_user_id", updatable = false)
+    private Long interestedUserId;
 
-    @Column(nullable = false, length = 30)
-    private String channel = "WHATSAPP";
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, length = 20, updatable = false)
+    private LeadChannel channel = LeadChannel.WHATSAPP;
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 20)
@@ -39,6 +40,14 @@ public class Lead {
 
     @Column(name = "updated_at", nullable = false)
     private Instant updatedAt;
+
+    public Lead() {
+    }
+
+    public Lead(Long propertyId, Long interestedUserId) {
+        this.propertyId = propertyId;
+        this.interestedUserId = interestedUserId;
+    }
 
     @PrePersist
     void onCreate() {
@@ -64,28 +73,24 @@ public class Lead {
         this.propertyId = propertyId;
     }
 
-    public Long getUserId() {
-        return userId;
-    }
-
-    public void setUserId(Long userId) {
-        this.userId = userId;
-    }
-
     public Long getInterestedUserId() {
-        return userId;
+        return interestedUserId;
     }
 
     public void setInterestedUserId(Long interestedUserId) {
-        this.userId = interestedUserId;
+        this.interestedUserId = interestedUserId;
     }
 
-    public String getChannel() {
+    public Long getUserId() {
+        return interestedUserId;
+    }
+
+    public void setUserId(Long userId) {
+        this.interestedUserId = userId;
+    }
+
+    public LeadChannel getChannel() {
         return channel;
-    }
-
-    public void setChannel(String channel) {
-        this.channel = channel;
     }
 
     public LeadStatus getStatus() {

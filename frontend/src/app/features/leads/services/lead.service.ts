@@ -1,7 +1,7 @@
 import { Injectable, inject } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable } from 'rxjs';
-import { LeadPageResponse, LeadResponse, LeadStatus } from '../models/lead.model';
+import { LeadPageResponse, LeadResponse, LeadStatus, RecordLeadResponse } from '../models/lead.model';
 
 @Injectable({
   providedIn: 'root',
@@ -24,7 +24,7 @@ export class LeadService {
     return this.http.patch<LeadResponse>(`${this.baseUrl}/${id}/status`, { status });
   }
 
-  recordWhatsAppLead(propertyId: number): Observable<LeadResponse> {
-    return this.http.post<LeadResponse>(`${this.baseUrl}/whatsapp`, { propertyId });
+  recordWhatsAppLead(propertyId: number): Observable<RecordLeadResponse> {
+    return this.http.post<RecordLeadResponse>(this.baseUrl, { propertyId });
   }
 }

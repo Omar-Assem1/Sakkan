@@ -2,6 +2,7 @@ package com.sakan.lead.service;
 
 import java.util.Objects;
 
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
@@ -17,9 +18,14 @@ import com.sakan.common.statemachine.StatusTransitions;
 import com.sakan.lead.domain.Lead;
 import com.sakan.lead.domain.LeadStatus;
 import com.sakan.lead.dto.LeadResponse;
+import com.sakan.lead.dto.RecordLeadResponse;
+import com.sakan.lead.exception.LeadContactUnavailableException;
 import com.sakan.lead.repository.LeadRepository;
 import com.sakan.property.domain.Property;
+import com.sakan.property.domain.PropertyStatus;
 import com.sakan.property.repository.PropertyRepository;
+import com.sakan.user.domain.User;
+import com.sakan.user.service.UserService;
 
 @Service
 @Transactional(readOnly = true)
@@ -31,15 +37,47 @@ public class LeadService {
 
     private final LeadRepository leadRepository;
     private final PropertyRepository propertyRepository;
+    private final UserService userService;
+    private final WhatsAppLinkBuilder linkBuilder;
     private final StatusTransitionService statusTransitionService;
+
+    @Autowired
+    public LeadService(
+            LeadRepository leadRepository,
+            PropertyRepository propertyRepository,
+            UserService userService,
+            WhatsAppLinkBuilder linkBuilder,
+            StatusTransitionService statusTransitionService) {
+        this.leadRepository = leadRepository;
+        this.propertyRepository = propertyRepository;
+        this.userService = userService;
+        this.linkBuilder = linkBuilder;
+        this.statusTransitionService = statusTransitionService;
+    }
 
     public LeadService(
             LeadRepository leadRepository,
             PropertyRepository propertyRepository,
             StatusTransitionService statusTransitionService) {
-        this.leadRepository = leadRepository;
-        this.propertyRepository = propertyRepository;
-        this.statusTransitionService = statusTransitionService;
+        this(leadRepository, propertyRepository, null, null, statusTransitionService);
+    }
+
+    @Transactional
+    public RecordLeadResponse record(Long propertyId, Long visitorId) {
+        Property property = propertyRepository.findById(propertyId)
+                .filter(p -> p.getStatus() == PropertyStatus.PUBLISHED)
+                .orElseThrow(() -> new ResourceNotFoundException("Published property not found: " + propertyId));
+        User contact = property.getAgentId() == null || userService == null ? null
+                : userService.findById(property.getAgentId()).orElse(null);
+        if (contact == null || linkBuilder == null || !linkBuilder.isValidE164(contact.getPhone())) {
+            contact = userService == null ? null : userService.findById(property.getOwnerId()).orElse(null);
+        }
+        if (contact == null || linkBuilder == null || !linkBuilder.isValidE164(contact.getPhone())) {
+            throw new LeadContactUnavailableException("Listing contact does not have a valid WhatsApp phone number");
+        }
+        String url = linkBuilder.build(contact.getPhone(), property.getTitle());
+        Lead saved = leadRepository.save(new Lead(propertyId, visitorId));
+        return new RecordLeadResponse(saved.getId(), url);
     }
 
     public PageResponse<LeadResponse> listInbox(

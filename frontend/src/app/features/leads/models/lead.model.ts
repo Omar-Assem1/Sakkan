@@ -1,5 +1,10 @@
 export type LeadStatus = 'NEW' | 'CONTACTED' | 'CLOSED';
 
+export interface RecordLeadResponse {
+  leadId: number;
+  whatsappUrl: string;
+}
+
 export interface LeadResponse {
   id: number;
   propertyId: number;
@@ -11,6 +16,7 @@ export interface LeadResponse {
   status: LeadStatus;
   createdAt: string;
   updatedAt: string;
+  whatsappUrl?: string;
 }
 
 export interface LeadPageResponse {

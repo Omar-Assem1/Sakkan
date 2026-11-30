@@ -19,7 +19,7 @@ public interface LeadRepository extends JpaRepository<Lead, Long> {
                 l.id,
                 l.propertyId,
                 p.title,
-                l.userId,
+                l.interestedUserId,
                 u.username,
                 u.email,
                 u.phone,
@@ -29,7 +29,7 @@ public interface LeadRepository extends JpaRepository<Lead, Long> {
             )
             from Lead l
             join Property p on p.id = l.propertyId
-            left join User u on u.id = l.userId
+            left join User u on u.id = l.interestedUserId
             where (p.ownerId = :actorId or p.agentId = :actorId)
               and (:status is null or l.status = :status)
             """)
@@ -43,7 +43,7 @@ public interface LeadRepository extends JpaRepository<Lead, Long> {
                 l.id,
                 l.propertyId,
                 p.title,
-                l.userId,
+                l.interestedUserId,
                 u.username,
                 u.email,
                 u.phone,
@@ -53,7 +53,7 @@ public interface LeadRepository extends JpaRepository<Lead, Long> {
             )
             from Lead l
             join Property p on p.id = l.propertyId
-            left join User u on u.id = l.userId
+            left join User u on u.id = l.interestedUserId
             where l.id = :id
             """)
     Optional<LeadResponse> findLeadResponseById(@Param("id") Long id);

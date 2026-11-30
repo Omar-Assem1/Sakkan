@@ -2,7 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { LeadService } from './lead.service';
-import { LeadPageResponse, LeadResponse } from '../models/lead.model';
+import { LeadPageResponse, LeadResponse, RecordLeadResponse } from '../models/lead.model';
 
 describe('LeadService', () => {
   let service: LeadService;
@@ -70,26 +70,18 @@ describe('LeadService', () => {
     req.flush(updated);
   });
 
-  it('posts a WhatsApp lead via /api/leads/whatsapp', () => {
-    const created: LeadResponse = {
-      id: 9,
-      propertyId: 12,
-      propertyTitle: 'Maadi Villa',
-      userId: 33,
-      userName: 'salma',
-      userEmail: 'salma@example.test',
-      userPhone: '+201000000000',
-      status: 'NEW',
-      createdAt: '2026-11-30T10:00:00Z',
-      updatedAt: '2026-11-30T10:00:00Z',
+  it('posts a WhatsApp lead via /api/leads', () => {
+    const created: RecordLeadResponse = {
+      leadId: 9,
+      whatsappUrl: 'https://wa.me/201000000000?text=Hello',
     };
 
     service.recordWhatsAppLead(12).subscribe((res) => {
-      expect(res.id).toBe(9);
-      expect(res.status).toBe('NEW');
+      expect(res.leadId).toBe(9);
+      expect(res.whatsappUrl).toContain('wa.me/201000000000');
     });
 
-    const req = httpMock.expectOne('/api/leads/whatsapp');
+    const req = httpMock.expectOne('/api/leads');
     expect(req.request.method).toBe('POST');
     expect(req.request.body).toEqual({ propertyId: 12 });
     req.flush(created);
