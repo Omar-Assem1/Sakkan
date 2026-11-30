@@ -661,7 +661,24 @@
           "updatedAt": { "type": "string", "format": "date-time" },
           "thumbnailUrl": { "type": "string", "nullable": true },
           "locationName": { "type": "string", "nullable": true },
-          "amenityNames": { "type": "array", "items": { "type": "string" } }
+          "amenityNames": { "type": "array", "items": { "type": "string" } },
+          "images": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": { "type": "integer", "format": "int64" },
+                "url": { "type": "string" },
+                "thumbnailUrl": { "type": "string" },
+                "mimeType": { "type": "string" },
+                "fileSize": { "type": "integer", "format": "int64" },
+                "displayOrder": { "type": "integer" },
+                "primary": { "type": "boolean" },
+                "createdAt": { "type": "string", "format": "date-time" }
+              }
+            }
+          },
+          "contactPhone": { "type": "string", "nullable": true }
         }
       },
       "PropertyPageResponse": {

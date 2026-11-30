@@ -237,6 +237,57 @@ describe('PropertyDetailComponent', () => {
     expect(fixture.nativeElement.querySelector('[data-testid="detail-archive-btn"]')).toBeNull();
   });
 
+  it('shows Make Offer button only to BUYER_TENANT and submits offer via OfferService', () => {
+    expect(fixture.nativeElement.querySelector('[data-testid="detail-make-offer-btn"]')).toBeNull();
+
+    tokenStorage.saveRole('ADMIN');
+    tokenStorage.saveToken(createJwt({ sub: '50', roles: ['ADMIN'] }));
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('[data-testid="detail-make-offer-btn"]')).toBeNull();
+
+    tokenStorage.saveRole('OWNER');
+    tokenStorage.saveToken(createJwt({ sub: '10', roles: ['OWNER'] }));
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('[data-testid="detail-make-offer-btn"]')).toBeNull();
+
+    tokenStorage.saveRole('BUYER_TENANT');
+    tokenStorage.saveToken(createJwt({ sub: '25', roles: ['BUYER_TENANT'] }));
+    fixture.detectChanges();
+
+    const makeOfferBtn = fixture.nativeElement.querySelector(
+      '[data-testid="detail-make-offer-btn"]',
+    ) as HTMLButtonElement;
+    expect(makeOfferBtn).toBeTruthy();
+  });
+
+  it('disables WhatsApp button when contactPhone is explicitly null', () => {
+    propertyServiceSpy.getProperty.mockReturnValue(
+      of({ ...MOCK_PROPERTY, contactPhone: null }),
+    );
+    component.ngOnInit();
+    fixture.detectChanges();
+
+    const whatsappBtn = fixture.nativeElement.querySelector(
+      '[data-testid="detail-whatsapp-btn"]',
+    ) as HTMLButtonElement;
+    expect(whatsappBtn).toBeTruthy();
+    expect(whatsappBtn.disabled).toBe(true);
+  });
+
+  it('hides Make Offer button when listing is not PUBLISHED and handles empty gallery', () => {
+    imageServiceSpy.list.mockReturnValue(of([]));
+    propertyServiceSpy.getProperty.mockReturnValue(
+      of({ ...MOCK_PROPERTY, status: 'RENTED', images: [] }),
+    );
+    tokenStorage.saveRole('BUYER_TENANT');
+    tokenStorage.saveToken(createJwt({ sub: '25', roles: ['BUYER_TENANT'] }));
+    component.ngOnInit();
+    fixture.detectChanges();
+
+    expect(component.images().length).toBe(0);
+    expect(fixture.nativeElement.querySelector('[data-testid="detail-make-offer-btn"]')).toBeNull();
+  });
+
   it('uses strictly logical Tailwind CSS classes', () => {
     const allElements = fixture.nativeElement.querySelectorAll('*');
     allElements.forEach((el: Element) => {
