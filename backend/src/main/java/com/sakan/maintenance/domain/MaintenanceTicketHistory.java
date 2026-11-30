@@ -3,15 +3,41 @@ package com.sakan.maintenance.domain;
 import java.time.Instant;
 import java.util.Objects;
 
-// Micro-Slice 3a POJO compile stub: JPA @Entity/@Table mappings land in Micro-Slice 3b alongside V36.
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.Table;
+
+@Entity
+@Table(name = "maintenance_ticket_history")
 public class MaintenanceTicketHistory {
 
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
+
+    @Column(name = "ticket_id", nullable = false, updatable = false)
     private Long ticketId;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "previous_status", length = 16, updatable = false)
     private TicketStatus previousStatus;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "new_status", nullable = false, length = 16, updatable = false)
     private TicketStatus newStatus;
+
+    @Column(name = "assigned_staff_id", updatable = false)
     private Long assignedStaffId;
+
+    @Column(name = "changed_by", nullable = false, length = 100, updatable = false)
     private String changedBy;
+
+    @Column(name = "occurred_at", nullable = false, updatable = false)
     private Instant occurredAt;
 
     protected MaintenanceTicketHistory() {
