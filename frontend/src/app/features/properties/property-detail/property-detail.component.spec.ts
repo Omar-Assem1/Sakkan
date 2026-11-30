@@ -1,11 +1,12 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { ActivatedRoute, provideRouter } from '@angular/router';
 import { TranslocoTestingModule } from '@jsverse/transloco';
-import { of } from 'rxjs';
+import { of, Subject } from 'rxjs';
 import { LanguageService } from '../../../core/services/language.service';
 import { TokenStorageService } from '../../../core/services/token-storage.service';
 import { ViewingSlotService } from '../../viewings/services/viewing-slot.service';
 import { ViewingService } from '../../viewings/services/viewing.service';
+import { LeadService } from '../../leads/services/lead.service';
 import { PropertyResponse } from '../models/property.model';
 import { PropertyImageService } from '../services/property-image.service';
 import { PropertyService } from '../services/property.service';
@@ -49,6 +50,7 @@ describe('PropertyDetailComponent', () => {
   let imageServiceSpy: { list: ReturnType<typeof vi.fn> };
   let slotServiceSpy: { getSlots: ReturnType<typeof vi.fn> };
   let viewingServiceSpy: { requestViewing: ReturnType<typeof vi.fn> };
+  let leadServiceSpy: { recordWhatsAppLead: ReturnType<typeof vi.fn> };
   let tokenStorage: TokenStorageService;
 
   beforeEach(async () => {
@@ -118,6 +120,7 @@ describe('PropertyDetailComponent', () => {
         }),
       ),
     };
+    leadServiceSpy = { recordWhatsAppLead: vi.fn().mockReturnValue(new Subject()) };
 
     await TestBed.configureTestingModule({
       imports: [
@@ -135,6 +138,7 @@ describe('PropertyDetailComponent', () => {
         { provide: PropertyImageService, useValue: imageServiceSpy },
         { provide: ViewingSlotService, useValue: slotServiceSpy },
         { provide: ViewingService, useValue: viewingServiceSpy },
+        { provide: LeadService, useValue: leadServiceSpy },
         {
           provide: ActivatedRoute,
           useValue: {
@@ -168,6 +172,13 @@ describe('PropertyDetailComponent', () => {
     expect(
       fixture.nativeElement.querySelector('[data-testid="detail-title"]')?.textContent,
     ).toContain('Penthouse in Fifth Settlement');
+  });
+
+  it('records the WhatsApp lead for the displayed property', () => {
+    const button = fixture.nativeElement.querySelector('[data-testid="detail-whatsapp-btn"]') as HTMLButtonElement;
+    expect(button).toBeTruthy();
+    button.click();
+    expect(leadServiceSpy.recordWhatsAppLead).toHaveBeenCalledWith(42);
   });
 
   it('books a viewing slot when authenticated', () => {
