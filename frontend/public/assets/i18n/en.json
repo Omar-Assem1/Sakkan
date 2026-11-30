@@ -289,7 +289,16 @@
       "OWNER_SLOTS_SUBTITLE": "Manage available viewing time slots and incoming requests for your property.",
       "CONTACT_WHATSAPP": "Contact via WhatsApp",
       "OPENING_WHATSAPP": "Opening WhatsApp...",
-      "WHATSAPP_ERROR": "Could not prepare WhatsApp contact. Please try again."
+      "WHATSAPP_ERROR": "Could not prepare WhatsApp contact. Please try again.",
+      "CONTACT_UNAVAILABLE": "Contact number is currently unavailable.",
+      "MAKE_OFFER": "Make Offer",
+      "OFFER_AMOUNT": "Offer Amount",
+      "OFFER_MESSAGE": "Message (optional)",
+      "SUBMIT_OFFER": "Submit Offer",
+      "CANCEL": "Cancel",
+      "OFFER_SUCCESS": "Your offer has been submitted.",
+      "OFFER_CONFLICT": "You already have an active offer on this listing.",
+      "OFFER_ERROR": "Could not submit your offer. Please try again."
     }
   },
   "MY_PROPERTIES": {
