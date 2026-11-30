@@ -2,6 +2,9 @@ package com.sakan.lead.web;
 
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
@@ -10,12 +13,14 @@ import com.sakan.common.response.PageResponse;
 import com.sakan.common.security.CurrentUserProvider;
 import com.sakan.lead.domain.LeadStatus;
 import com.sakan.lead.dto.LeadResponse;
+import com.sakan.lead.dto.UpdateLeadStatusRequest;
 import com.sakan.lead.service.LeadService;
 
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
 
 @RestController
 @RequestMapping("/api/leads")
@@ -47,5 +52,23 @@ public class LeadController {
             @Parameter(description = "Page size (1 to 50)")
             @RequestParam(name = "size", defaultValue = "20") int size) {
         return leadService.listInbox(currentUser.require(), status, page, size);
+    }
+
+    @Operation(
+            summary = "Update lead status",
+            description = "Transitions a lead's status (NEW -> CONTACTED -> CLOSED) for a listing owned or managed by the actor"
+    )
+    @ApiResponse(responseCode = "200", description = "Lead status updated successfully")
+    @ApiResponse(responseCode = "400", description = "Invalid request body")
+    @ApiResponse(responseCode = "401", description = "Authentication required")
+    @ApiResponse(responseCode = "403", description = "Owner or agent of the listing required")
+    @ApiResponse(responseCode = "404", description = "Lead not found")
+    @ApiResponse(responseCode = "409", description = "Invalid lead status transition")
+    @PatchMapping("/{id}/status")
+    @PreAuthorize("hasAnyRole('OWNER', 'AGENT')")
+    public LeadResponse updateStatus(
+            @PathVariable("id") Long id,
+            @Valid @RequestBody UpdateLeadStatusRequest request) {
+        return leadService.updateStatus(id, request.status(), currentUser.require());
     }
 }

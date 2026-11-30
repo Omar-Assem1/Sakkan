@@ -11,6 +11,7 @@ import static org.mockito.Mockito.when;
 
 import java.time.Instant;
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 
 import org.junit.jupiter.api.BeforeEach;
@@ -19,15 +20,22 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 
 import com.sakan.common.exception.ForbiddenOperationException;
+import com.sakan.common.exception.InvalidStatusTransitionException;
+import com.sakan.common.exception.ResourceNotFoundException;
 import com.sakan.common.security.AuthenticatedUser;
+import com.sakan.common.statemachine.StatusTransitionService;
+import com.sakan.lead.domain.Lead;
 import com.sakan.lead.domain.LeadStatus;
 import com.sakan.lead.dto.LeadResponse;
 import com.sakan.lead.repository.LeadRepository;
+import com.sakan.property.domain.Property;
+import com.sakan.property.repository.PropertyRepository;
 import com.sakan.support.tags.RegressionTest;
 import com.sakan.support.tags.UnitTest;
 
@@ -46,11 +54,17 @@ class LeadServiceTest {
     @Mock
     private LeadRepository leadRepository;
 
+    @Mock
+    private PropertyRepository propertyRepository;
+
+    @Mock
+    private ApplicationEventPublisher eventPublisher;
+
     private LeadService service;
 
     @BeforeEach
     void setUp() {
-        service = new LeadService(leadRepository);
+        service = new LeadService(leadRepository, propertyRepository, new StatusTransitionService(eventPublisher));
     }
 
     @Test
@@ -101,6 +115,98 @@ class LeadServiceTest {
     void listInbox_rejectsBuyerTenantRole() {
         assertThrows(ForbiddenOperationException.class, () -> service.listInbox(BUYER, null, 0, 20));
         verifyNoInteractions(leadRepository);
+    }
+
+    @Test
+    void updateStatus_allowsNewToContactedAndContactedToClosedForOwner() {
+        Lead lead = leadEntity(1L, 100L, LeadStatus.NEW);
+        Property property = ownedProperty(10L, null);
+        when(leadRepository.findById(1L)).thenReturn(Optional.of(lead));
+        when(propertyRepository.findById(100L)).thenReturn(Optional.of(property));
+        when(leadRepository.save(lead)).thenReturn(lead);
+        when(leadRepository.findLeadResponseById(1L))
+                .thenReturn(Optional.of(sampleLead(1L, 100L, LeadStatus.CONTACTED)));
+
+        var contacted = service.updateStatus(1L, LeadStatus.CONTACTED, OWNER);
+        assertEquals(LeadStatus.CONTACTED, contacted.status());
+        assertEquals(LeadStatus.CONTACTED, lead.getStatus());
+
+        when(leadRepository.findLeadResponseById(1L))
+                .thenReturn(Optional.of(sampleLead(1L, 100L, LeadStatus.CLOSED)));
+        var closed = service.updateStatus(1L, LeadStatus.CLOSED, OWNER);
+        assertEquals(LeadStatus.CLOSED, closed.status());
+        assertEquals(LeadStatus.CLOSED, lead.getStatus());
+    }
+
+    @Test
+    void updateStatus_allowsAssignedAgent() {
+        Lead lead = leadEntity(2L, 100L, LeadStatus.NEW);
+        Property property = ownedProperty(99L, 11L);
+        when(leadRepository.findById(2L)).thenReturn(Optional.of(lead));
+        when(propertyRepository.findById(100L)).thenReturn(Optional.of(property));
+        when(leadRepository.save(lead)).thenReturn(lead);
+        when(leadRepository.findLeadResponseById(2L))
+                .thenReturn(Optional.of(sampleLead(2L, 100L, LeadStatus.CONTACTED)));
+
+        var result = service.updateStatus(2L, LeadStatus.CONTACTED, AGENT);
+        assertEquals(LeadStatus.CONTACTED, result.status());
+    }
+
+    @Test
+    void updateStatus_rejectsIllegalBackwardTransitions() {
+        Lead closedLead = leadEntity(3L, 100L, LeadStatus.CLOSED);
+        Property property = ownedProperty(10L, null);
+        when(leadRepository.findById(3L)).thenReturn(Optional.of(closedLead));
+        when(propertyRepository.findById(100L)).thenReturn(Optional.of(property));
+
+        assertThrows(InvalidStatusTransitionException.class,
+                () -> service.updateStatus(3L, LeadStatus.NEW, OWNER));
+        assertThrows(InvalidStatusTransitionException.class,
+                () -> service.updateStatus(3L, LeadStatus.CONTACTED, OWNER));
+
+        Lead contactedLead = leadEntity(4L, 100L, LeadStatus.CONTACTED);
+        when(leadRepository.findById(4L)).thenReturn(Optional.of(contactedLead));
+        assertThrows(InvalidStatusTransitionException.class,
+                () -> service.updateStatus(4L, LeadStatus.NEW, OWNER));
+    }
+
+    @Test
+    void updateStatus_rejectsOwnerOfDifferentProperty() {
+        Lead lead = leadEntity(5L, 100L, LeadStatus.NEW);
+        Property otherProperty = ownedProperty(999L, null);
+        when(leadRepository.findById(5L)).thenReturn(Optional.of(lead));
+        when(propertyRepository.findById(100L)).thenReturn(Optional.of(otherProperty));
+
+        assertThrows(ForbiddenOperationException.class,
+                () -> service.updateStatus(5L, LeadStatus.CONTACTED, OWNER));
+    }
+
+    @Test
+    void updateStatus_throwsNotFoundWhenLeadMissing() {
+        when(leadRepository.findById(404L)).thenReturn(Optional.empty());
+
+        assertThrows(ResourceNotFoundException.class,
+                () -> service.updateStatus(404L, LeadStatus.CONTACTED, OWNER));
+    }
+
+    private static Lead leadEntity(Long id, Long propertyId, LeadStatus status) {
+        Lead lead = new Lead() {
+            @Override
+            public Long getId() {
+                return id;
+            }
+        };
+        lead.setPropertyId(propertyId);
+        lead.setUserId(20L);
+        lead.setStatus(status);
+        return lead;
+    }
+
+    private static Property ownedProperty(Long ownerId, Long agentId) {
+        Property p = new Property();
+        p.setOwnerId(ownerId);
+        p.setAgentId(agentId);
+        return p;
     }
 
     private static LeadResponse sampleLead(Long id, Long propertyId, LeadStatus status) {

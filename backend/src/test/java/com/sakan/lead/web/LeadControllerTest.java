@@ -5,6 +5,7 @@ import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -17,8 +18,10 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
+import org.springframework.validation.beanvalidation.LocalValidatorFactoryBean;
 
 import com.sakan.common.response.PageResponse;
 import com.sakan.common.security.AuthenticatedUser;
@@ -47,7 +50,11 @@ class LeadControllerTest {
 
     @BeforeEach
     void setUp() {
-        mvc = MockMvcBuilders.standaloneSetup(new LeadController(leadService, currentUser)).build();
+        LocalValidatorFactoryBean validator = new LocalValidatorFactoryBean();
+        validator.afterPropertiesSet();
+        mvc = MockMvcBuilders.standaloneSetup(new LeadController(leadService, currentUser))
+                .setValidator(validator)
+                .build();
     }
 
     @Test
@@ -108,5 +115,38 @@ class LeadControllerTest {
                 .andExpect(jsonPath("$.totalElements").value(0));
 
         verify(leadService).listInbox(eq(OWNER), isNull(), eq(0), eq(20));
+    }
+
+    @Test
+    void updateStatus_returns200WithUpdatedLead() throws Exception {
+        Instant now = Instant.parse("2026-11-30T10:00:00Z");
+        LeadResponse updated = new LeadResponse(
+                5L,
+                42L,
+                "Zamalek Loft",
+                99L,
+                "nadia",
+                "nadia@example.test",
+                "+201012345678",
+                LeadStatus.CONTACTED,
+                now,
+                now);
+        when(currentUser.require()).thenReturn(OWNER);
+        when(leadService.updateStatus(5L, LeadStatus.CONTACTED, OWNER)).thenReturn(updated);
+
+        mvc.perform(patch("/api/leads/5/status")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"status\":\"CONTACTED\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.id").value(5))
+                .andExpect(jsonPath("$.status").value("CONTACTED"));
+    }
+
+    @Test
+    void updateStatus_returns400WhenStatusMissing() throws Exception {
+        mvc.perform(patch("/api/leads/5/status")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{}"))
+                .andExpect(status().isBadRequest());
     }
 }
