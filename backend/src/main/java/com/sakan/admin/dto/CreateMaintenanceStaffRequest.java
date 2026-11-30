@@ -5,6 +5,7 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 import jakarta.validation.constraints.Null;
+import io.swagger.v3.oas.annotations.media.Schema;
 
 /** Credentials and contact details for an administrator-created maintenance account. */
 public record CreateMaintenanceStaffRequest(
@@ -17,4 +18,4 @@ public record CreateMaintenanceStaffRequest(
         String password,
         @NotBlank @Pattern(regexp = "^\\+[1-9]\\d{1,14}$", message = "must be in E.164 format")
         String phone,
-        @Null(message = "role is assigned by the administrator endpoint") String role) {}
+        @Null(message = "role is assigned by the administrator endpoint") @Schema(hidden = true) String role) {}

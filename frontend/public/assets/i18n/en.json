@@ -179,6 +179,7 @@
     "TABLE": { "USERNAME": "Username", "EMAIL": "Email", "ROLES": "Roles", "STATUS": "Status", "SEEDED": "Protected admin" },
     "ROLES": { "BUYER_TENANT": "Buyer/Tenant", "OWNER": "Owner", "AGENT": "Agent", "MAINTENANCE_STAFF": "Maintenance", "ADMIN": "Admin" },
     "PAGINATION": { "PREVIOUS": "Previous", "NEXT": "Next" },
+    "CREATE_STAFF": { "OPEN": "Create maintenance staff", "TITLE": "Create maintenance staff account", "USERNAME": "Username", "EMAIL": "Email", "PHONE": "Phone (E.164 format)", "PASSWORD": "Temporary password", "PASSWORD_HELP": "Use 8–72 characters with at least one letter and one number.", "SUBMIT": "Create account", "CANCEL": "Cancel", "CREATED": "Maintenance staff account created.", "DUPLICATE": "Username or email is already registered.", "FAILED": "Could not create the maintenance staff account." },
     "EMPTY": { "TITLE": "No users found", "DESCRIPTION": "Try different filters." },
     "ERRORS": { "LOAD_FAILED": "Could not load users.", "ACTION_FORBIDDEN": "This change is not allowed.", "ACTION_CONFLICT": "This change conflicts with the current roles.", "ACTION_FAILED": "Could not change the role." }
   },

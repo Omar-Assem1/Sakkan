@@ -22,10 +22,12 @@ const EN = {
       EMAIL: 'Email',
       PHONE: 'Phone',
       PASSWORD: 'Temporary password',
+      PASSWORD_HELP: 'Use at least 8 characters with a letter and a number.',
       SUBMIT: 'Create account',
       CANCEL: 'Cancel',
       CREATED: 'Maintenance staff account created.',
-      DUPLICATE: 'Username or email is already registered.'
+      DUPLICATE: 'Username or email is already registered.',
+      FAILED: 'Could not create the maintenance staff account.'
     },
     EMPTY: { TITLE: 'No users found', DESCRIPTION: 'Try different filters.' },
     ERRORS: {
