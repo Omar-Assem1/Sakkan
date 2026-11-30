@@ -41,6 +41,7 @@ class NoAccidentalPermitAllIT extends AbstractIntegrationTest {
             "POST /api/auth/admin/login",
             "POST /api/auth/google/exchange",
             "POST /api/auth/google/complete",
+            "POST /api/leads",
             "GET /api/properties",
             "GET /api/properties/{}",
             "GET /api/properties/{}/slots",
