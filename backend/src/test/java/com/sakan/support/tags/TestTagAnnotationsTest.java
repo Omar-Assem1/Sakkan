@@ -52,6 +52,16 @@ class TestTagAnnotationsTest {
         assertThat(tagsOf("com.sakan.lead.web.LeadOwnershipIT")).contains("regression", "integration");
     }
 
+    @Test
+    @DisplayName("Milestone 2 SKN-58 Localised API Data suite is tagged with @RegressionTest")
+    void milestone2LocalisedApiDataTestsAreTaggedRegression() throws ClassNotFoundException {
+        assertThat(tagsOf("com.sakan.common.i18n.AcceptLanguageResolverTest")).contains("regression", "unit");
+        assertThat(tagsOf("com.sakan.common.i18n.LocalisedCatalogLookupTest")).contains("regression", "unit");
+        assertThat(tagsOf("com.sakan.common.i18n.LocalisedResponseTest")).contains("regression", "unit");
+        assertThat(tagsOf("com.sakan.common.i18n.LocalisedServicesTest")).contains("regression", "unit");
+        assertThat(tagsOf("com.sakan.common.i18n.LocalisedApiResponsesIT")).contains("regression", "integration");
+    }
+
     private static Set<String> tagsOf(String className) throws ClassNotFoundException {
         return tagsOf(Class.forName(className));
     }
