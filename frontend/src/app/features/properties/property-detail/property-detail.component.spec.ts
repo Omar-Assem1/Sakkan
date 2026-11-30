@@ -258,27 +258,38 @@ describe('PropertyDetailComponent', () => {
     expect(fixture.nativeElement.querySelector('[data-testid="detail-archive-btn"]')).toBeNull();
   });
 
-  it('shows Make Offer button only to BUYER_TENANT and submits offer via OfferService', () => {
-    expect(fixture.nativeElement.querySelector('[data-testid="detail-make-offer-btn"]')).toBeNull();
+  it('shows the offer form only to BUYER_TENANT and submits through OfferService', () => {
+    expect(fixture.nativeElement.querySelector('[data-testid="detail-offer-form"]')).toBeNull();
 
     tokenStorage.saveRole('ADMIN');
     tokenStorage.saveToken(createJwt({ sub: '50', roles: ['ADMIN'] }));
     fixture.detectChanges();
-    expect(fixture.nativeElement.querySelector('[data-testid="detail-make-offer-btn"]')).toBeNull();
+    expect(fixture.nativeElement.querySelector('[data-testid="detail-offer-form"]')).toBeNull();
 
     tokenStorage.saveRole('OWNER');
     tokenStorage.saveToken(createJwt({ sub: '10', roles: ['OWNER'] }));
     fixture.detectChanges();
-    expect(fixture.nativeElement.querySelector('[data-testid="detail-make-offer-btn"]')).toBeNull();
+    expect(fixture.nativeElement.querySelector('[data-testid="detail-offer-form"]')).toBeNull();
 
     tokenStorage.saveRole('BUYER_TENANT');
     tokenStorage.saveToken(createJwt({ sub: '25', roles: ['BUYER_TENANT'] }));
     fixture.detectChanges();
 
-    const makeOfferBtn = fixture.nativeElement.querySelector(
-      '[data-testid="detail-make-offer-btn"]',
-    ) as HTMLButtonElement;
-    expect(makeOfferBtn).toBeTruthy();
+    const offerForm = fixture.nativeElement.querySelector('[data-testid="detail-offer-form"]');
+    expect(offerForm).toBeTruthy();
+
+    component.offerAmount.set(7_000_000);
+    component.offerMessage.set('Serious buyer');
+    component.submitOffer();
+
+    expect(offerServiceSpy.createOffer).toHaveBeenCalledWith(
+      42,
+      7_000_000,
+      'EGP',
+      'Serious buyer',
+      undefined,
+    );
+    expect(component.offerSent()).toBe(true);
   });
 
   it('disables WhatsApp button when contactPhone is explicitly null', () => {
