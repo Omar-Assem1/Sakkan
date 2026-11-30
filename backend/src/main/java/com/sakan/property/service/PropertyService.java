@@ -28,6 +28,7 @@ import com.sakan.common.statemachine.StatusTransitions;
 import com.sakan.property.domain.Property;
 import com.sakan.property.domain.PropertyImage;
 import com.sakan.property.domain.PropertyStatus;
+import com.sakan.property.dto.PropertyImageResponse;
 import com.sakan.property.dto.PropertyMapper;
 import com.sakan.property.dto.PropertyRequest;
 import com.sakan.property.dto.PropertyResponse;
@@ -35,6 +36,7 @@ import com.sakan.property.dto.PropertySearchCriteria;
 import com.sakan.property.dto.PropertySummaryResponse;
 import com.sakan.property.repository.PropertyImageRepository;
 import com.sakan.property.repository.PropertyRepository;
+import com.sakan.user.service.UserService;
 
 @Service
 @Transactional
@@ -54,10 +56,16 @@ public class PropertyService {
     private final StatusTransitionService statusTransitionService;
     private final PropertyImageRepository imageRepository;
     private LocalisedCatalogLookup catalogLookup;
+    private UserService userService;
 
     @Autowired(required = false)
     public void setCatalogLookup(LocalisedCatalogLookup catalogLookup) {
         this.catalogLookup = catalogLookup;
+    }
+
+    @Autowired(required = false)
+    public void setUserService(UserService userService) {
+        this.userService = userService;
     }
 
     @Autowired
@@ -191,7 +199,13 @@ public class PropertyService {
         if (response != null && thumbnailUrl != null) {
             response = PropertyResponse.withThumbnailUrl(response, thumbnailUrl);
         }
-        return localise(response, property);
+        response = localise(response, property);
+        if (response == null) {
+            return null;
+        }
+        List<PropertyImageResponse> images = loadImages(property.getId());
+        String contactPhone = resolveContactPhone(property);
+        return PropertyResponse.withDetails(response, images, contactPhone);
     }
 
     @Transactional(readOnly = true)
@@ -336,5 +350,46 @@ public class PropertyService {
                 .filter(id -> id != null)
                 .toList();
         return catalogLookup.findAmenityNamesByPropertyIds(propertyIds, arabic);
+    }
+
+    private List<PropertyImageResponse> loadImages(Long propertyId) {
+        if (imageRepository == null || propertyId == null) {
+            return List.of();
+        }
+        return imageRepository.findByPropertyIdAndArchivedFalseOrderByDisplayOrderAsc(propertyId)
+                .stream()
+                .map(img -> new PropertyImageResponse(
+                        img.getId(),
+                        "/api/property-images/" + img.getStoragePath(),
+                        "/api/property-images/" + img.getThumbnailPath(),
+                        img.getMimeType(),
+                        img.getFileSize(),
+                        img.getDisplayOrder(),
+                        img.isPrimary(),
+                        img.getCreatedAt()))
+                .toList();
+    }
+
+    private String resolveContactPhone(Property property) {
+        if (userService == null || property == null) {
+            return null;
+        }
+        if (property.getAgentId() != null) {
+            String agentPhone = userService.findById(property.getAgentId())
+                    .map(u -> u.getPhone())
+                    .filter(p -> p != null && !p.isBlank())
+                    .orElse(null);
+            if (agentPhone != null) {
+                return agentPhone.strip();
+            }
+        }
+        if (property.getOwnerId() != null) {
+            return userService.findById(property.getOwnerId())
+                    .map(u -> u.getPhone())
+                    .filter(p -> p != null && !p.isBlank())
+                    .map(String::strip)
+                    .orElse(null);
+        }
+        return null;
     }
 }

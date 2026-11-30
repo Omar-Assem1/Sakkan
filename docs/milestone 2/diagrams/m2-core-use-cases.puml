@@ -1,0 +1,27 @@
+@startuml
+left to right direction
+skinparam packageStyle rectangle
+
+actor "Visitor" as Visitor
+actor "Buyer / Tenant" as BuyerTenant
+actor "Owner" as Owner
+actor "Agent" as Agent
+
+Visitor <|-- BuyerTenant
+
+rectangle "Sakan Milestone 2 Core Flows" {
+  usecase "UC-M2-01: Make Offer" as UC_Offer
+  usecase "UC-M2-02: Create Contract" as UC_Contract
+  usecase "UC-M2-03: Record Payment" as UC_Payment
+  usecase "UC-M2-04: Submit Ticket" as UC_Ticket
+  usecase "UC-M2-05: Contact via WhatsApp" as UC_WhatsApp
+}
+
+BuyerTenant --> UC_Offer
+BuyerTenant --> UC_Ticket
+Visitor --> UC_WhatsApp
+Owner --> UC_Contract
+Agent --> UC_Contract
+Owner --> UC_Payment
+Agent --> UC_Payment
+@enduml
