@@ -4,6 +4,7 @@ import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
+import jakarta.validation.constraints.Null;
 
 /** Credentials and contact details for an administrator-created maintenance account. */
 public record CreateMaintenanceStaffRequest(
@@ -15,4 +16,5 @@ public record CreateMaintenanceStaffRequest(
         @Pattern(regexp = "^(?=.*[A-Za-z])(?=.*\\d).+$", message = "must contain at least one letter and one digit")
         String password,
         @NotBlank @Pattern(regexp = "^\\+[1-9]\\d{1,14}$", message = "must be in E.164 format")
-        String phone) {}
+        String phone,
+        @Null(message = "role is assigned by the administrator endpoint") String role) {}

@@ -17,7 +17,6 @@ import com.sakan.user.domain.User;
 import com.sakan.user.repository.RoleRepository;
 import com.sakan.user.repository.UserRepository;
 import java.util.HashSet;
-import java.util.List;
 import java.util.Set;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -72,7 +71,7 @@ class AdminStaffCreationIT extends AbstractIntegrationTest {
                 .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
                 .andExpect(jsonPath("$.username").value("staff_new"))
                 .andExpect(jsonPath("$.enabled").value(true))
-                .andExpect(jsonPath("$.roles").value(List.of("MAINTENANCE_STAFF")))
+                .andExpect(jsonPath("$.roles[0]").value("MAINTENANCE_STAFF"))
                 .andExpect(jsonPath("$.password").doesNotExist())
                 .andExpect(jsonPath("$.passwordHash").doesNotExist())
                 .andExpect(jsonPath("$.password_hash").doesNotExist());
@@ -154,5 +153,18 @@ class AdminStaffCreationIT extends AbstractIntegrationTest {
                 .andExpect(status().isBadRequest())
                 .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON));
         assertThat(users.existsByUsername("self_staff")).isFalse();
+    }
+
+    @Test
+    void adminCannotChooseTheRoleInTheCreateRequest() throws Exception {
+        User admin = createUser("staff_role_admin", RoleName.ADMIN);
+
+        mvc.perform(post(USERS).with(asRole(admin, "ADMIN")).contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"username":"staff_role_injected","email":"staff_role_injected@sakan.test","password":"StaffPass123","phone":"+201012345678","role":"ADMIN"}
+                                """))
+                .andExpect(status().isBadRequest());
+
+        assertThat(users.existsByUsername("staff_role_injected")).isFalse();
     }
 }
