@@ -2,9 +2,11 @@ package com.sakan.offer.service;
 
 import java.time.Duration;
 import java.time.Instant;
+import java.util.List;
 import java.util.Set;
 
 import org.hibernate.exception.ConstraintViolationException;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -13,12 +15,15 @@ import com.sakan.common.exception.ForbiddenOperationException;
 import com.sakan.common.exception.ActiveOfferConflictException;
 import com.sakan.common.exception.InvalidStatusTransitionException;
 import com.sakan.common.exception.ResourceNotFoundException;
+import com.sakan.common.i18n.AcceptLanguageResolver;
+import com.sakan.common.i18n.LocalisedCatalogLookup;
 import com.sakan.common.security.AuthenticatedUser;
 import com.sakan.offer.domain.Offer;
 import com.sakan.offer.domain.OfferStatus;
 import com.sakan.offer.dto.CreateOfferRequest;
 import com.sakan.offer.dto.OfferResponse;
 import com.sakan.offer.repository.OfferRepository;
+import com.sakan.property.domain.Property;
 import com.sakan.property.domain.PropertyStatus;
 import com.sakan.property.repository.PropertyRepository;
 
@@ -33,6 +38,12 @@ public class OfferService {
     private final OfferRepository offerRepository;
     private final PropertyRepository propertyRepository;
     private final Duration defaultExpiration;
+    private LocalisedCatalogLookup catalogLookup;
+
+    @Autowired(required = false)
+    public void setCatalogLookup(LocalisedCatalogLookup catalogLookup) {
+        this.catalogLookup = catalogLookup;
+    }
 
     public OfferService(OfferRepository offerRepository, PropertyRepository propertyRepository,
                         Duration defaultExpiration) {
@@ -70,7 +81,7 @@ public class OfferService {
                 normalizeMessage(request.message()), expiresAt);
         try {
             // Flush now so a concurrent request violating the partial unique index is translated here.
-            return toResponse(offerRepository.saveAndFlush(offer));
+            return toResponse(offerRepository.saveAndFlush(offer), property);
         } catch (DataIntegrityViolationException ex) {
             if (violatesActiveOfferIndex(ex)) {
                 throw activeOfferConflict();
@@ -105,9 +116,19 @@ public class OfferService {
         return message.strip();
     }
 
-    private OfferResponse toResponse(Offer offer) {
+    private OfferResponse toResponse(Offer offer, Property property) {
+        String locationName = null;
+        List<String> amenityNames = List.of();
+        if (catalogLookup != null && property != null) {
+            boolean arabic = AcceptLanguageResolver.prefersArabicFromCurrentRequest();
+            locationName = catalogLookup.findLocationName(property.getLocationId(), arabic);
+            amenityNames = property.getAmenityIds() != null && !property.getAmenityIds().isEmpty()
+                    ? catalogLookup.findAmenityNames(property.getAmenityIds(), arabic)
+                    : List.of();
+        }
         return new OfferResponse(offer.getId(), offer.getPropertyId(), offer.getBuyerId(),
                 offer.getAmount(), offer.getCurrency(), offer.getMessage(), offer.getStatus(),
-                offer.getExpiresAt(), offer.getCreatedAt(), offer.getUpdatedAt());
+                offer.getExpiresAt(), offer.getCreatedAt(), offer.getUpdatedAt(),
+                locationName, amenityNames);
     }
 }

@@ -659,7 +659,9 @@
           "areaSqm": { "type": "number" },
           "createdAt": { "type": "string", "format": "date-time" },
           "updatedAt": { "type": "string", "format": "date-time" },
-          "thumbnailUrl": { "type": "string", "nullable": true }
+          "thumbnailUrl": { "type": "string", "nullable": true },
+          "locationName": { "type": "string", "nullable": true },
+          "amenityNames": { "type": "array", "items": { "type": "string" } }
         }
       },
       "PropertyPageResponse": {
