@@ -176,7 +176,7 @@ public class PropertyService {
 
     @Transactional(readOnly = true)
     public PageResponse<PropertyResponse> listMine(AuthenticatedUser actor, int page, int size) {
-        if (!actor.canManageListings()) {
+        if (actor == null || !actor.canManageListings()) {
             throw new ForbiddenOperationException("Only owners and agents have listings");
         }
         Pageable pageable = PageRequest.of(

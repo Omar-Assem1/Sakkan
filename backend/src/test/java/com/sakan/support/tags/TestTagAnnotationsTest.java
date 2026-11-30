@@ -42,6 +42,16 @@ class TestTagAnnotationsTest {
         assertThat(tagsOf("com.sakan.SakanApplicationTests")).contains("integration");
     }
 
+    @Test
+    @DisplayName("Milestone 2 SKN-53 Lead suite is tagged with @RegressionTest")
+    void milestone2LeadTestsAreTaggedRegression() throws ClassNotFoundException {
+        assertThat(tagsOf("com.sakan.lead.service.LeadServiceTest")).contains("regression", "unit");
+        assertThat(tagsOf("com.sakan.lead.web.LeadControllerTest")).contains("regression", "unit");
+        assertThat(tagsOf("com.sakan.lead.web.LeadSecurityTest")).contains("regression", "unit");
+        assertThat(tagsOf("com.sakan.lead.repository.LeadRepositoryIT")).contains("regression", "integration");
+        assertThat(tagsOf("com.sakan.lead.web.LeadOwnershipIT")).contains("regression", "integration");
+    }
+
     private static Set<String> tagsOf(String className) throws ClassNotFoundException {
         return tagsOf(Class.forName(className));
     }
