@@ -13,6 +13,7 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { LanguageService } from '../../../core/services/language.service';
 import { TokenStorageService } from '../../../core/services/token-storage.service';
+import { OfferService } from '../../offers/services/offer.service';
 import { ViewingSlot } from '../../viewings/models/viewing-slot.model';
 import { ViewingSlotService } from '../../viewings/services/viewing-slot.service';
 import { ViewingService } from '../../viewings/services/viewing.service';
@@ -406,6 +407,28 @@ import { PropertyService } from '../services/property.service';
               <div
                 class="rounded-2xl border border-slate-200 bg-white p-6 shadow-2xs dark:border-slate-800 dark:bg-slate-900"
               >
+                @if (canSubmitOffer() && prop.status === 'PUBLISHED') {
+                  <form class="mb-6 space-y-3 border-b border-slate-100 pb-5 dark:border-slate-800" (ngSubmit)="submitOffer()">
+                    <h2 class="text-lg font-bold text-slate-900 dark:text-slate-100">{{ 'OFFERS.MAKE_TITLE' | transloco }}</h2>
+                    <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300">{{ 'OFFERS.AMOUNT' | transloco }}
+                      <input type="number" name="offerAmount" min="0.01" step="0.01" required [ngModel]="offerAmount()" (ngModelChange)="offerAmount.set($event)" class="mt-1 w-full rounded-lg border border-slate-300 bg-white p-2 text-sm dark:border-slate-700 dark:bg-slate-800" />
+                    </label>
+                    <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300">{{ 'OFFERS.CURRENCY' | transloco }}
+                      <select name="offerCurrency" [ngModel]="offerCurrency()" (ngModelChange)="offerCurrency.set($event)" class="mt-1 w-full rounded-lg border border-slate-300 bg-white p-2 text-sm dark:border-slate-700 dark:bg-slate-800">
+                        <option value="EGP">EGP</option><option value="USD">USD</option>
+                      </select>
+                    </label>
+                    <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300">{{ 'OFFERS.MESSAGE' | transloco }}
+                      <textarea name="offerMessage" maxlength="1000" rows="2" [ngModel]="offerMessage()" (ngModelChange)="offerMessage.set($event)" class="mt-1 w-full rounded-lg border border-slate-300 bg-white p-2 text-sm dark:border-slate-700 dark:bg-slate-800"></textarea>
+                    </label>
+                    <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300">{{ 'OFFERS.EXPIRY' | transloco }}
+                      <input type="datetime-local" name="offerExpiry" [min]="minExpiry" [ngModel]="offerExpiry()" (ngModelChange)="offerExpiry.set($event)" class="mt-1 w-full rounded-lg border border-slate-300 bg-white p-2 text-sm dark:border-slate-700 dark:bg-slate-800" />
+                    </label>
+                    @if (offerError()) { <p role="alert" class="text-xs text-rose-700">{{ offerError()! | transloco }}</p> }
+                    @if (offerSent()) { <p role="status" class="text-xs text-emerald-700">{{ 'OFFERS.SUBMITTED' | transloco }}</p> }
+                    <button type="submit" [disabled]="submittingOffer() || offerAmount() === null || offerAmount()! <= 0" class="w-full rounded-xl bg-emerald-600 px-4 py-2.5 text-sm font-semibold text-white disabled:opacity-50">{{ 'OFFERS.SUBMIT' | transloco }}</button>
+                  </form>
+                }
                 <h2 class="text-lg font-bold text-slate-900 dark:text-slate-100">
                   {{ 'VIEWINGS.AVAILABILITY.SLOTS_HEADING' | transloco }}
                 </h2>
@@ -572,6 +595,7 @@ export class PropertyDetailComponent implements OnInit {
   private readonly imageService = inject(PropertyImageService);
   private readonly slotService = inject(ViewingSlotService);
   private readonly viewingService = inject(ViewingService);
+  private readonly offerService = inject(OfferService);
   private readonly tokenStorage = inject(TokenStorageService);
   private readonly languageService = inject(LanguageService);
 
@@ -593,6 +617,14 @@ export class PropertyDetailComponent implements OnInit {
   readonly submittingBooking = signal(false);
   readonly bookingSuccess = signal(false);
   readonly bookingErrorKey = signal<string | null>(null);
+  readonly offerAmount = signal<number | null>(null);
+  readonly offerCurrency = signal<'EGP' | 'USD'>('EGP');
+  readonly offerMessage = signal('');
+  readonly offerExpiry = signal('');
+  readonly minExpiry = toLocalDateTimeInput(new Date(Date.now() + 60_000));
+  readonly submittingOffer = signal(false);
+  readonly offerSent = signal(false);
+  readonly offerError = signal<string | null>(null);
 
   readonly isRtl = computed(() => this.languageService.currentLang() === 'ar');
 
@@ -617,6 +649,26 @@ export class PropertyDetailComponent implements OnInit {
     if (this.canManageProperty()) return false;
     return this.tokenStorage.hasRole('BUYER_TENANT', 'OWNER', 'AGENT');
   });
+
+  readonly canSubmitOffer = computed(() => this.tokenStorage.hasRole('BUYER_TENANT') && !this.canManageProperty());
+
+  submitOffer(): void {
+    const prop = this.property();
+    const amount = Number(this.offerAmount());
+    if (!prop || !Number.isFinite(amount) || amount <= 0 || this.submittingOffer()) return;
+    this.submittingOffer.set(true);
+    this.offerError.set(null);
+    this.offerSent.set(false);
+    const expiry = this.offerExpiry();
+    if (expiry && new Date(expiry).getTime() <= Date.now()) {
+      this.offerError.set('OFFERS.ERRORS.EXPIRY');
+      return;
+    }
+    this.offerService.createOffer(prop.id, amount, this.offerCurrency(), this.offerMessage().trim(), expiry ? new Date(expiry).toISOString() : undefined).subscribe({
+      next: () => { this.submittingOffer.set(false); this.offerSent.set(true); this.offerMessage.set(''); },
+      error: (err: HttpErrorResponse) => { this.submittingOffer.set(false); this.offerError.set(err.status === 409 ? 'OFFERS.ERRORS.CONFLICT' : err.status === 403 ? 'OFFERS.ERRORS.FORBIDDEN' : 'OFFERS.ERRORS.SUBMIT'); },
+    });
+  }
 
   readonly propertyTypeName = computed(() => {
     const prop = this.property();
@@ -770,4 +822,9 @@ export class PropertyDetailComponent implements OnInit {
       },
     });
   }
+}
+
+function toLocalDateTimeInput(value: Date): string {
+  const local = new Date(value.getTime() - value.getTimezoneOffset() * 60_000);
+  return local.toISOString().slice(0, 16);
 }

@@ -21,6 +21,11 @@ export const routes: Routes = [
       import('./features/viewings/viewings.routes').then((m) => m.VIEWINGS_ROUTES),
   },
   {
+    path: 'offers',
+    canMatch: [authGuard],
+    loadChildren: () => import('./features/offers/offers.routes').then((m) => m.OFFERS_ROUTES),
+  },
+  {
     path: 'properties',
     canMatch: [roleGuard('OWNER', 'AGENT')],
     loadChildren: () =>
