@@ -2,6 +2,7 @@ package com.sakan.lead.web;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -28,9 +29,11 @@ import com.sakan.property.repository.PropertyRepository;
 import com.sakan.support.AbstractIntegrationTest;
 import com.sakan.support.TestUserFixtures;
 import com.sakan.support.tags.RegressionTest;
+import com.sakan.support.tags.RegressionTest;
 
 @Transactional
 @AutoConfigureMockMvc
+@RegressionTest
 class LeadControllerIT extends AbstractIntegrationTest {
     private static final long OWNER_ID = 881L;
     private static final long AGENT_ID = 882L;
@@ -42,7 +45,7 @@ class LeadControllerIT extends AbstractIntegrationTest {
 
     @BeforeEach
     void setUp() {
-        TestUserFixtures.ensureUsers(jdbc, OWNER_ID, AGENT_ID);
+        TestUserFixtures.ensureUsers(jdbc, OWNER_ID, AGENT_ID, 883L);
         jdbc.update("UPDATE users SET phone = ? WHERE id = ?", "+201001112222", OWNER_ID);
         jdbc.update("UPDATE users SET phone = ? WHERE id = ?", "+201009998888", AGENT_ID);
         published = property(PropertyStatus.PUBLISHED);
@@ -75,6 +78,24 @@ class LeadControllerIT extends AbstractIntegrationTest {
                         .content("{\"propertyId\":" + published.getId() + "}"))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.whatsappUrl").value(org.hamcrest.Matchers.containsString("wa.me/201001112222")));
+    }
+
+    @Test
+    void recordsAuthenticatedInterestedUser() throws Exception {
+        mvc.perform(post("/api/leads").with(user("883").roles("BUYER_TENANT"))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"propertyId\":" + published.getId() + "}"))
+                .andExpect(status().isCreated());
+        assertThat(leads.findAll().getFirst().getInterestedUserId()).isEqualTo(883L);
+    }
+
+    @Test
+    void missingAgentAndOwnerPhonesReturnConflictWithoutSavingLead() throws Exception {
+        jdbc.update("UPDATE users SET phone = NULL WHERE id IN (?, ?)", AGENT_ID, OWNER_ID);
+        mvc.perform(post("/api/leads").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"propertyId\":" + published.getId() + "}"))
+                .andExpect(status().isConflict());
+        assertThat(leads.count()).isZero();
     }
 
     @Test
