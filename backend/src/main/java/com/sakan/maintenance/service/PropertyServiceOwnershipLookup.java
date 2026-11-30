@@ -28,6 +28,9 @@ public class PropertyServiceOwnershipLookup implements PropertyOwnershipLookup {
 
     @Override
     public List<Long> findManagedPropertyIds(Long userId) {
-        throw new UnsupportedOperationException("Implemented in Micro-Slice 3c");
+        if (userId == null) {
+            return List.of();
+        }
+        return propertyService.findManagedPropertyIds(userId);
     }
 }

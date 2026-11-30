@@ -45,6 +45,7 @@ import com.sakan.maintenance.domain.TicketStatus;
 import com.sakan.maintenance.domain.TicketStatusTransitions;
 import com.sakan.maintenance.dto.AssignMaintenanceTicketRequest;
 import com.sakan.maintenance.dto.MaintenanceTicketResponse;
+import com.sakan.maintenance.repository.MaintenanceTicketHistoryRepository;
 import com.sakan.maintenance.repository.MaintenanceTicketRepository;
 import com.sakan.maintenance.service.MaintenanceStaffLookup.StaffCandidate;
 import com.sakan.maintenance.service.PropertyOwnershipLookup.PropertyParties;
@@ -87,6 +88,9 @@ class MaintenanceTicketLifecycleServiceTest {
     private MaintenanceTicketRepository ticketRepository;
 
     @Mock
+    private MaintenanceTicketHistoryRepository historyRepository;
+
+    @Mock
     private ActiveLeaseLookup activeLeaseLookup;
 
     @Mock
@@ -109,6 +113,7 @@ class MaintenanceTicketLifecycleServiceTest {
         }));
         service = new MaintenanceTicketServiceImpl(
                 ticketRepository,
+                historyRepository,
                 activeLeaseLookup,
                 propertyOwnershipLookup,
                 maintenanceStaffLookup,

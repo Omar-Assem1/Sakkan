@@ -1,5 +1,7 @@
 package com.sakan.property.repository;
 
+import java.util.List;
+
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -21,4 +23,7 @@ public interface PropertyRepository extends JpaRepository<Property, Long>, JpaSp
 
     @Query("select p from Property p where p.ownerId = :userId or p.agentId = :userId")
     Page<Property> findManagedBy(@Param("userId") Long userId, Pageable pageable);
+
+    @Query("select p.id from Property p where p.ownerId = :userId or p.agentId = :userId")
+    List<Long> findManagedPropertyIds(@Param("userId") Long userId);
 }
