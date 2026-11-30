@@ -2,16 +2,19 @@ package com.sakan.maintenance.service;
 
 import java.time.Clock;
 import java.time.Instant;
+import java.util.List;
 import java.util.function.BiConsumer;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.sakan.common.exception.ForbiddenOperationException;
 import com.sakan.common.exception.InvalidStatusTransitionException;
 import com.sakan.common.exception.ResourceNotFoundException;
+import com.sakan.common.response.PageResponse;
 import com.sakan.common.security.AuthenticatedUser;
 import com.sakan.common.statemachine.StatusTransitionService;
 import com.sakan.maintenance.domain.MaintenanceTicket;
@@ -19,7 +22,10 @@ import com.sakan.maintenance.domain.TicketStatus;
 import com.sakan.maintenance.domain.TicketStatusTransitions;
 import com.sakan.maintenance.dto.AssignMaintenanceTicketRequest;
 import com.sakan.maintenance.dto.CreateMaintenanceTicketRequest;
+import com.sakan.maintenance.dto.MaintenanceTicketHistoryResponse;
+import com.sakan.maintenance.dto.MaintenanceTicketQuery;
 import com.sakan.maintenance.dto.MaintenanceTicketResponse;
+import com.sakan.maintenance.repository.MaintenanceTicketHistoryRepository;
 import com.sakan.maintenance.repository.MaintenanceTicketRepository;
 import com.sakan.maintenance.service.MaintenanceStaffLookup.StaffCandidate;
 
@@ -31,12 +37,15 @@ public class MaintenanceTicketServiceImpl implements MaintenanceTicketService {
     private static final String ENTITY_TYPE = "MaintenanceTicket";
 
     private final MaintenanceTicketRepository ticketRepository;
+    private final MaintenanceTicketHistoryRepository historyRepository;
     private final ActiveLeaseLookup activeLeaseLookup;
     private final PropertyOwnershipLookup propertyOwnershipLookup;
     private final MaintenanceStaffLookup maintenanceStaffLookup;
     private final StatusTransitionService statusTransitionService;
     private final Clock clock;
 
+    // Keeps Spring autowiring functional in 3a before MaintenanceTicketHistoryRepository becomes a JPA bean in 3b.
+    @Autowired
     public MaintenanceTicketServiceImpl(
             MaintenanceTicketRepository ticketRepository,
             ActiveLeaseLookup activeLeaseLookup,
@@ -44,7 +53,26 @@ public class MaintenanceTicketServiceImpl implements MaintenanceTicketService {
             MaintenanceStaffLookup maintenanceStaffLookup,
             StatusTransitionService statusTransitionService,
             Clock clock) {
+        this(
+                ticketRepository,
+                null,
+                activeLeaseLookup,
+                propertyOwnershipLookup,
+                maintenanceStaffLookup,
+                statusTransitionService,
+                clock);
+    }
+
+    MaintenanceTicketServiceImpl(
+            MaintenanceTicketRepository ticketRepository,
+            MaintenanceTicketHistoryRepository historyRepository,
+            ActiveLeaseLookup activeLeaseLookup,
+            PropertyOwnershipLookup propertyOwnershipLookup,
+            MaintenanceStaffLookup maintenanceStaffLookup,
+            StatusTransitionService statusTransitionService,
+            Clock clock) {
         this.ticketRepository = ticketRepository;
+        this.historyRepository = historyRepository;
         this.activeLeaseLookup = activeLeaseLookup;
         this.propertyOwnershipLookup = propertyOwnershipLookup;
         this.maintenanceStaffLookup = maintenanceStaffLookup;
@@ -141,6 +169,22 @@ public class MaintenanceTicketServiceImpl implements MaintenanceTicketService {
     @Override
     public MaintenanceTicketResponse resolveTicket(Long ticketId, AuthenticatedUser actor) {
         return transitionAssignedStaffTicket(ticketId, actor, TicketStatus.RESOLVED, MaintenanceTicket::resolve);
+    }
+
+    @Override
+    public PageResponse<MaintenanceTicketResponse> listTickets(
+            MaintenanceTicketQuery query, AuthenticatedUser actor) {
+        throw new UnsupportedOperationException("Implemented in Micro-Slice 3c");
+    }
+
+    @Override
+    public MaintenanceTicketResponse getTicketById(Long ticketId, AuthenticatedUser actor) {
+        throw new UnsupportedOperationException("Implemented in Micro-Slice 3c");
+    }
+
+    @Override
+    public List<MaintenanceTicketHistoryResponse> getTicketHistory(Long ticketId, AuthenticatedUser actor) {
+        throw new UnsupportedOperationException("Implemented in Micro-Slice 3c");
     }
 
     private MaintenanceTicketResponse transitionAssignedStaffTicket(

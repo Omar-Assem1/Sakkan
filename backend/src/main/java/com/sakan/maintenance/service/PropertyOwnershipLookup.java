@@ -1,8 +1,8 @@
 package com.sakan.maintenance.service;
 
+import java.util.List;
 import java.util.Optional;
 
-// Local port decoupling maintenance from concrete PropertyService; implemented in Micro-Slice 2b.
 public interface PropertyOwnershipLookup {
 
     record PropertyParties(Long ownerId, Long agentId) {
@@ -12,4 +12,6 @@ public interface PropertyOwnershipLookup {
     }
 
     Optional<PropertyParties> findOwnership(Long propertyId);
+
+    List<Long> findManagedPropertyIds(Long userId);
 }
