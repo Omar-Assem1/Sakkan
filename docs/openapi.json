@@ -75,6 +75,7 @@
           },
           "required": true
         },
+        "security": [],
         "responses": {
           "200": {
             "description": "OK",
@@ -83,6 +84,28 @@
                 "schema": {
                   "$ref": "#/components/schemas/LoginResponse"
                 }
+              }
+            }
+          },
+          "401": {
+            "description": "Invalid credentials or account is not an enabled administrator",
+            "content": {
+              "application/problem+json": {
+                "schema": { "$ref": "#/components/schemas/ProblemDetail" }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many failed login attempts; retry after the Retry-After interval.",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds before another login attempt is accepted.",
+                "schema": { "type": "string" }
+              }
+            },
+            "content": {
+              "application/problem+json": {
+                "schema": { "$ref": "#/components/schemas/ProblemDetail" }
               }
             }
           }
@@ -175,6 +198,20 @@
                 "schema": {
                   "$ref": "#/components/schemas/ProblemDetail"
                 }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many failed login attempts; retry after the Retry-After interval.",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds before another login attempt is accepted.",
+                "schema": { "type": "string" }
+              }
+            },
+            "content": {
+              "application/problem+json": {
+                "schema": { "$ref": "#/components/schemas/ProblemDetail" }
               }
             }
           }
