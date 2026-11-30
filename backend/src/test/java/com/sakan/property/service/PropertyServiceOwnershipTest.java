@@ -208,4 +208,11 @@ class PropertyServiceOwnershipTest {
         givenProperty(PropertyStatus.PUBLISHED);
         assertThatCode(() -> service.getById(PROPERTY_ID, null)).doesNotThrowAnyException();
     }
+
+    @Test
+    @DisplayName("listMine: null actor throws ForbiddenOperationException instead of NullPointerException")
+    void listMine_rejectsNullActor() {
+        assertThatThrownBy(() -> service.listMine(null, 0, 12))
+                .isInstanceOf(ForbiddenOperationException.class);
+    }
 }

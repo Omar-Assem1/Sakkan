@@ -1,0 +1,160 @@
+<section class="space-y-6" *transloco="let t">
+  <header class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+    <div>
+      <h1 class="text-2xl font-bold tracking-tight text-slate-900 dark:text-white">
+        {{ t('LEADS.TITLE') }}
+      </h1>
+      <p class="mt-1 text-sm text-slate-600 dark:text-slate-400">
+        {{ t('LEADS.SUBTITLE') }}
+      </p>
+    </div>
+
+    <div class="flex flex-wrap items-center gap-2" role="group" [attr.aria-label]="t('LEADS.TABLE.STATUS')">
+      <button
+        type="button"
+        (click)="onFilterStatus(null)"
+        class="rounded-lg px-3 py-1.5 text-sm font-medium transition"
+        [class]="
+          selectedStatus() === null
+            ? 'bg-emerald-600 text-white'
+            : 'bg-white text-slate-700 ring-1 ring-slate-200 hover:bg-slate-50 dark:bg-slate-900 dark:text-slate-200 dark:ring-slate-700'
+        "
+      >
+        {{ t('LEADS.FILTER_ALL') }}
+      </button>
+      @for (status of statusFilters; track status) {
+        <button
+          type="button"
+          (click)="onFilterStatus(status)"
+          class="rounded-lg px-3 py-1.5 text-sm font-medium transition"
+          [class]="
+            selectedStatus() === status
+              ? 'bg-emerald-600 text-white'
+              : 'bg-white text-slate-700 ring-1 ring-slate-200 hover:bg-slate-50 dark:bg-slate-900 dark:text-slate-200 dark:ring-slate-700'
+          "
+        >
+          {{ t('LEADS.STATUS.' + status) }}
+        </button>
+      }
+    </div>
+  </header>
+
+  @if (errorMessage()) {
+    <div
+      role="alert"
+      class="rounded-xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-800 dark:border-rose-900/60 dark:bg-rose-950/50 dark:text-rose-200"
+    >
+      {{ t(errorMessage()!) }}
+    </div>
+  }
+
+  @if (isLoading()) {
+    <div class="rounded-2xl border border-slate-200 bg-white p-8 text-center text-sm text-slate-500 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-400">
+      ...
+    </div>
+  } @else if (leads().length === 0) {
+    <div class="rounded-2xl border border-dashed border-slate-300 bg-white p-10 text-center dark:border-slate-700 dark:bg-slate-900">
+      <h2 class="text-base font-semibold text-slate-900 dark:text-white">
+        {{ t('LEADS.EMPTY.TITLE') }}
+      </h2>
+      <p class="mt-1 text-sm text-slate-600 dark:text-slate-400">
+        {{ t('LEADS.EMPTY.DESCRIPTION') }}
+      </p>
+    </div>
+  } @else {
+    <div class="overflow-x-auto rounded-2xl border border-slate-200 bg-white shadow-2xs dark:border-slate-800 dark:bg-slate-900">
+      <table class="min-w-full divide-y divide-slate-200 text-start text-sm dark:divide-slate-800">
+        <thead class="bg-slate-50 text-xs font-semibold uppercase tracking-wide text-slate-600 dark:bg-slate-800/60 dark:text-slate-300">
+          <tr>
+            <th scope="col" class="px-4 py-3 text-start">{{ t('LEADS.TABLE.LISTING') }}</th>
+            <th scope="col" class="px-4 py-3 text-start">{{ t('LEADS.TABLE.USER') }}</th>
+            <th scope="col" class="px-4 py-3 text-start">{{ t('LEADS.TABLE.TIME') }}</th>
+            <th scope="col" class="px-4 py-3 text-start">{{ t('LEADS.TABLE.STATUS') }}</th>
+            <th scope="col" class="px-4 py-3 text-end">{{ t('LEADS.TABLE.ACTIONS') }}</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-slate-200 dark:divide-slate-800">
+          @for (lead of leads(); track lead.id) {
+            <tr class="hover:bg-slate-50/70 dark:hover:bg-slate-800/40">
+              <td class="px-4 py-3 font-medium text-slate-900 dark:text-white">
+                <a
+                  [routerLink]="['/listings', lead.propertyId]"
+                  class="text-emerald-700 hover:underline dark:text-emerald-400"
+                >
+                  {{ lead.propertyTitle }}
+                </a>
+              </td>
+              <td class="px-4 py-3 text-slate-700 dark:text-slate-200">
+                <div class="font-medium">{{ lead.userName || '-' }}</div>
+                @if (lead.userPhone || lead.userEmail) {
+                  <div class="text-xs text-slate-500 dark:text-slate-400">
+                    {{ lead.userPhone || lead.userEmail }}
+                  </div>
+                }
+              </td>
+              <td class="px-4 py-3 text-slate-600 dark:text-slate-300">
+                {{ lead.createdAt | date: 'medium' }}
+              </td>
+              <td class="px-4 py-3">
+                <span
+                  class="inline-flex rounded-full px-2.5 py-0.5 text-xs font-semibold"
+                  [class]="statusBadgeClass(lead.status)"
+                >
+                  {{ t('LEADS.STATUS.' + lead.status) }}
+                </span>
+              </td>
+              <td class="px-4 py-3 text-end">
+                <div class="inline-flex flex-wrap justify-end gap-2">
+                  @if (lead.status === 'NEW') {
+                    <button
+                      type="button"
+                      [disabled]="updatingId() === lead.id"
+                      (click)="onUpdateStatus(lead.id, 'CONTACTED')"
+                      class="rounded-lg bg-amber-600 px-2.5 py-1 text-xs font-semibold text-white transition hover:bg-amber-700 disabled:opacity-50"
+                    >
+                      {{ t('LEADS.ACTIONS.MARK_CONTACTED') }}
+                    </button>
+                  }
+                  @if (lead.status === 'NEW' || lead.status === 'CONTACTED') {
+                    <button
+                      type="button"
+                      [disabled]="updatingId() === lead.id"
+                      (click)="onUpdateStatus(lead.id, 'CLOSED')"
+                      class="rounded-lg bg-slate-700 px-2.5 py-1 text-xs font-semibold text-white transition hover:bg-slate-800 disabled:opacity-50 dark:bg-slate-600 dark:hover:bg-slate-500"
+                    >
+                      {{ t('LEADS.ACTIONS.CLOSE') }}
+                    </button>
+                  }
+                </div>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+
+    @if (totalPages() > 1) {
+      <div class="flex items-center justify-between pt-2">
+        <button
+          type="button"
+          [disabled]="currentPage() === 0"
+          (click)="loadLeads(currentPage() - 1)"
+          class="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"
+        >
+          {{ t('LEADS.PAGINATION.PREVIOUS') }}
+        </button>
+        <span class="text-sm text-slate-600 dark:text-slate-400">
+          {{ currentPage() + 1 }} / {{ totalPages() }}
+        </span>
+        <button
+          type="button"
+          [disabled]="currentPage() + 1 >= totalPages()"
+          (click)="loadLeads(currentPage() + 1)"
+          class="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"
+        >
+          {{ t('LEADS.PAGINATION.NEXT') }}
+        </button>
+      </div>
+    }
+  }
+</section>

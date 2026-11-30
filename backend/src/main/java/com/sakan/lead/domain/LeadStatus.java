@@ -1,3 +1,17 @@
 package com.sakan.lead.domain;
 
-public enum LeadStatus { NEW, CONTACTED, CLOSED }
+import java.util.Set;
+
+public enum LeadStatus {
+    NEW,
+    CONTACTED,
+    CLOSED;
+
+    public Set<LeadStatus> allowedTargets() {
+        return switch (this) {
+            case NEW -> Set.of(CONTACTED, CLOSED);
+            case CONTACTED -> Set.of(CLOSED);
+            case CLOSED -> Set.of();
+        };
+    }
+}
