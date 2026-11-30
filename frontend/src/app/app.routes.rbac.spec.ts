@@ -13,7 +13,8 @@ describe('route RBAC configuration (SCRUM-65)', () => {
   const protectedRoutes = routes.filter((r) => !PUBLIC_PATHS.includes(r.path ?? ''));
 
   it('has the expected protected areas', () => {
-    expect(protectedRoutes.map((r) => r.path).sort()).toEqual(['admin', 'offers', 'properties', 'viewings']);
+    expect(protectedRoutes.map((r) => r.path).sort()).toEqual(['admin', 'leads','offers', 'properties', 'viewings']);
+   
   });
 
   it('guards every non-public top-level route with canMatch', () => {

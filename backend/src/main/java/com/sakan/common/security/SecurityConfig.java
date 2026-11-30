@@ -54,6 +54,7 @@ public class SecurityConfig {
                 // --- public ---
                 .requestMatchers(HttpMethod.POST, "/api/auth/register", "/api/auth/login", "/api/auth/admin/login").permitAll()
                 .requestMatchers(HttpMethod.POST, "/api/auth/google/exchange", "/api/auth/google/complete").permitAll()
+                .requestMatchers(HttpMethod.POST, "/api/leads").permitAll()
                 .requestMatchers("/oauth2/**", "/login/oauth2/**").permitAll()
                 .requestMatchers(HttpMethod.GET, "/api/property-images/**").permitAll()
                 .requestMatchers(HttpMethod.GET, "/api/locations/governorates", "/api/locations/cities",
@@ -77,6 +78,8 @@ public class SecurityConfig {
                 .requestMatchers(HttpMethod.PATCH, "/api/viewings/*/confirm", "/api/viewings/*/complete").hasAnyRole("OWNER", "AGENT")
                 .requestMatchers(HttpMethod.PATCH, "/api/viewings/*/cancel").hasAnyRole("BUYER_TENANT", "OWNER", "AGENT")
                 .requestMatchers(HttpMethod.POST, "/api/maintenance/tickets").hasRole("BUYER_TENANT")
+                .requestMatchers(HttpMethod.GET, "/api/leads").hasAnyRole("OWNER", "AGENT")
+                .requestMatchers(HttpMethod.PATCH, "/api/leads/*/status").hasAnyRole("OWNER", "AGENT")
 
                 // --- public reads: exact patterns instead of GET /api/properties/** ---
                 .requestMatchers(HttpMethod.GET, "/api/properties", "/api/properties/*", "/api/properties/*/images").permitAll()
