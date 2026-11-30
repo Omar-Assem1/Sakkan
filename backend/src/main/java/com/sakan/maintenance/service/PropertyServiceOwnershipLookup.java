@@ -4,12 +4,24 @@ import java.util.Optional;
 
 import org.springframework.stereotype.Component;
 
-// Micro-Slice 2a stub: registered as @Component so ApplicationContext boots for ITs; wired to PropertyService in 2b.
+import com.sakan.property.service.PropertyService;
+
+// Cross-module boundary: queries PropertyService, never PropertyRepository.
 @Component
 public class PropertyServiceOwnershipLookup implements PropertyOwnershipLookup {
 
+    private final PropertyService propertyService;
+
+    public PropertyServiceOwnershipLookup(PropertyService propertyService) {
+        this.propertyService = propertyService;
+    }
+
     @Override
     public Optional<PropertyParties> findOwnership(Long propertyId) {
-        throw new UnsupportedOperationException("Implemented in Micro-Slice 2b");
+        if (propertyId == null) {
+            return Optional.empty();
+        }
+        return propertyService.findOwnership(propertyId)
+                .map(ownership -> new PropertyParties(ownership.ownerId(), ownership.agentId()));
     }
 }

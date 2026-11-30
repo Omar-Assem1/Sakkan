@@ -9,14 +9,18 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.sakan.common.exception.ForbiddenOperationException;
+import com.sakan.common.exception.InvalidStatusTransitionException;
+import com.sakan.common.exception.ResourceNotFoundException;
 import com.sakan.common.security.AuthenticatedUser;
 import com.sakan.common.statemachine.StatusTransitionService;
 import com.sakan.maintenance.domain.MaintenanceTicket;
 import com.sakan.maintenance.domain.TicketStatus;
+import com.sakan.maintenance.domain.TicketStatusTransitions;
 import com.sakan.maintenance.dto.AssignMaintenanceTicketRequest;
 import com.sakan.maintenance.dto.CreateMaintenanceTicketRequest;
 import com.sakan.maintenance.dto.MaintenanceTicketResponse;
 import com.sakan.maintenance.repository.MaintenanceTicketRepository;
+import com.sakan.maintenance.service.MaintenanceStaffLookup.StaffCandidate;
 
 @Service
 @Transactional
@@ -80,7 +84,52 @@ public class MaintenanceTicketServiceImpl implements MaintenanceTicketService {
     @Override
     public MaintenanceTicketResponse assignTicket(
             Long ticketId, AssignMaintenanceTicketRequest request, AuthenticatedUser actor) {
-        throw new UnsupportedOperationException("Implemented in Micro-Slice 2c");
+        MaintenanceTicket ticket = ticketRepository.findByIdForUpdate(ticketId)
+                .orElseThrow(() -> new ResourceNotFoundException("Maintenance ticket " + ticketId + " not found"));
+
+        // Enforce ownership before status or staff checks to avoid leaking ticket state to unauthorized callers.
+        if (!actor.hasRole(AuthenticatedUser.ADMIN)) {
+            boolean allowed = propertyOwnershipLookup.findOwnership(ticket.getPropertyId())
+                    .map(parties -> parties.isOwnerOrAgent(actor.id()))
+                    .orElse(false);
+            if (!allowed) {
+                throw new ForbiddenOperationException(
+                        "Only the property owner, assigned agent, or an admin can assign this ticket");
+            }
+        }
+
+        TicketStatus previousStatus = ticket.getStatus();
+        TicketStatusTransitions.rules().assertAllowed(previousStatus, TicketStatus.ASSIGNED);
+
+        if (previousStatus == TicketStatus.ASSIGNED && request.staffId().equals(ticket.getAssignedStaffId())) {
+            throw new InvalidStatusTransitionException(
+                    "Maintenance ticket " + ticketId + " is already assigned to staff member " + request.staffId());
+        }
+
+        StaffCandidate staff = maintenanceStaffLookup.findById(request.staffId())
+                .orElseThrow(() -> new ResourceNotFoundException("User " + request.staffId() + " not found"));
+        if (!staff.enabled() || !staff.maintenanceStaff()) {
+            throw new IllegalArgumentException(
+                    "User " + request.staffId() + " must be an enabled MAINTENANCE_STAFF member");
+        }
+
+        Instant now = Instant.now(clock);
+        statusTransitionService.transition(
+                ENTITY_TYPE,
+                ticket.getId(),
+                previousStatus,
+                TicketStatus.ASSIGNED,
+                "user:" + actor.id(),
+                TicketStatusTransitions.rules(),
+                ignored -> ticket.assignTo(staff.id(), now));
+
+        MaintenanceTicket saved = ticketRepository.save(ticket);
+        // Flush immediately so DB constraints and same-transaction JDBC reads observe the updated status/assignee.
+        ticketRepository.flush();
+        log.info("Maintenance ticket {} assigned to staff {} ({} -> {}) by user {}",
+                saved.getId(), saved.getAssignedStaffId(), previousStatus, TicketStatus.ASSIGNED, actor.id());
+
+        return toResponse(saved);
     }
 
     @Override
