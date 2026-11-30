@@ -61,11 +61,20 @@ class LeadControllerIT extends AbstractIntegrationTest {
 
         var saved = leads.findAll().getFirst();
         assertThat(saved.getPropertyId()).isEqualTo(published.getId());
-        assertThat(saved.getVisitorId()).isNull();
+        assertThat(saved.getInterestedUserId()).isNull();
         assertThat(saved.getChannel()).isEqualTo(LeadChannel.WHATSAPP);
         assertThat(saved.getStatus()).isEqualTo(LeadStatus.NEW);
         assertThat(saved.getCreatedAt()).isNotNull();
         assertThat(saved.getUpdatedAt()).isNotNull();
+    }
+
+    @Test
+    void fallsBackToOwnerWhenAssignedAgentHasNoValidPhone() throws Exception {
+        jdbc.update("UPDATE users SET phone = NULL WHERE id = ?", AGENT_ID);
+        mvc.perform(post("/api/leads").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"propertyId\":" + published.getId() + "}"))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.whatsappUrl").value(org.hamcrest.Matchers.containsString("wa.me/201001112222")));
     }
 
     @Test

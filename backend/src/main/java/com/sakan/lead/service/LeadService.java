@@ -33,9 +33,14 @@ public class LeadService {
         Property property = propertyRepository.findById(propertyId)
                 .filter(p -> p.getStatus() == PropertyStatus.PUBLISHED)
                 .orElseThrow(() -> new ResourceNotFoundException("Published property not found: " + propertyId));
-        Long contactId = property.getAgentId() != null ? property.getAgentId() : property.getOwnerId();
-        User contact = userService.findById(contactId)
-                .orElseThrow(() -> new InvalidStatusTransitionException("Listing contact is unavailable"));
+        User contact = property.getAgentId() == null ? null
+                : userService.findById(property.getAgentId()).orElse(null);
+        if (contact == null || !linkBuilder.isValidE164(contact.getPhone())) {
+            contact = userService.findById(property.getOwnerId()).orElse(null);
+        }
+        if (contact == null) {
+            throw new InvalidStatusTransitionException("Listing contact is unavailable");
+        }
         String url;
         try {
             url = linkBuilder.build(contact.getPhone(), property.getTitle());

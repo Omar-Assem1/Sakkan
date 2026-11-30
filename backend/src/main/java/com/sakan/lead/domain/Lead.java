@@ -20,8 +20,8 @@ public class Lead {
     private Long id;
     @Column(name = "property_id", nullable = false, updatable = false)
     private Long propertyId;
-    @Column(name = "visitor_id", updatable = false)
-    private Long visitorId;
+    @Column(name = "interested_user_id", updatable = false)
+    private Long interestedUserId;
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 20, updatable = false)
     private LeadChannel channel = LeadChannel.WHATSAPP;
@@ -34,12 +34,12 @@ public class Lead {
     private Instant updatedAt;
 
     protected Lead() {}
-    public Lead(Long propertyId, Long visitorId) { this.propertyId = propertyId; this.visitorId = visitorId; }
+    public Lead(Long propertyId, Long interestedUserId) { this.propertyId = propertyId; this.interestedUserId = interestedUserId; }
     @PrePersist void onCreate() { createdAt = updatedAt = Instant.now(); }
     @PreUpdate void onUpdate() { updatedAt = Instant.now(); }
     public Long getId() { return id; }
     public Long getPropertyId() { return propertyId; }
-    public Long getVisitorId() { return visitorId; }
+    public Long getInterestedUserId() { return interestedUserId; }
     public LeadChannel getChannel() { return channel; }
     public LeadStatus getStatus() { return status; }
     public Instant getCreatedAt() { return createdAt; }
