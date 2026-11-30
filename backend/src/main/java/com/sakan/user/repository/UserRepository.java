@@ -24,6 +24,8 @@ public interface UserRepository extends JpaRepository<User, Long> {
 
     boolean existsByEmail(String email);
 
+    boolean existsByEmailIgnoreCase(String email);
+
     @Query("select distinct u from User u left join u.roles r where "
             + "(:q is null or lower(u.username) like lower(concat('%', :q, '%')) escape '!' "
             + "or lower(u.email) like lower(concat('%', :q, '%')) escape '!') and "

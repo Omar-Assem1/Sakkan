@@ -11,6 +11,41 @@
     <p class="mt-1 text-sm text-slate-500 dark:text-slate-400">{{ t('ADMIN_USERS.SUBTITLE') }}</p>
   </header>
 
+  <div class="mb-5 flex items-center gap-4">
+    <button type="button" data-testid="create-staff-open"
+      class="cursor-pointer rounded-xl bg-emerald-600 px-5 py-2 text-sm font-semibold text-white hover:bg-emerald-700"
+      (click)="openCreateStaff()">{{ t('ADMIN_USERS.CREATE_STAFF.OPEN') }}</button>
+    @if (createStaffMessage()) {
+      <p role="status" data-testid="create-staff-message" class="text-sm font-medium text-emerald-700 dark:text-emerald-300">
+        {{ t(createStaffMessage()!) }}
+      </p>
+    }
+  </div>
+
+  @if (isCreateStaffOpen()) {
+    <form data-testid="create-staff-form" class="mb-6 grid gap-4 rounded-2xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900"
+      (submit)="createStaff($event)">
+      <h2 class="text-lg font-bold text-slate-900 dark:text-slate-100">{{ t('ADMIN_USERS.CREATE_STAFF.TITLE') }}</h2>
+      <label class="grid gap-1 text-sm font-medium">{{ t('ADMIN_USERS.CREATE_STAFF.USERNAME') }}
+        <input name="username" data-testid="create-staff-username" required minlength="3" maxlength="50" pattern="[A-Za-z0-9_.-]+" autocomplete="off" class="rounded-xl border border-slate-300 bg-white px-3 py-2 dark:border-slate-700 dark:bg-slate-800" />
+      </label>
+      <label class="grid gap-1 text-sm font-medium">{{ t('ADMIN_USERS.CREATE_STAFF.EMAIL') }}
+        <input name="email" data-testid="create-staff-email" type="email" required maxlength="255" autocomplete="email" class="rounded-xl border border-slate-300 bg-white px-3 py-2 dark:border-slate-700 dark:bg-slate-800" />
+      </label>
+      <label class="grid gap-1 text-sm font-medium">{{ t('ADMIN_USERS.CREATE_STAFF.PHONE') }}
+        <input name="phone" data-testid="create-staff-phone" type="tel" required pattern="\+[1-9][0-9]{1,14}" autocomplete="tel" class="rounded-xl border border-slate-300 bg-white px-3 py-2 dark:border-slate-700 dark:bg-slate-800" />
+      </label>
+      <label class="grid gap-1 text-sm font-medium">{{ t('ADMIN_USERS.CREATE_STAFF.PASSWORD') }}
+        <input name="password" data-testid="create-staff-password" type="password" required minlength="8" maxlength="72" pattern="(?=.*[A-Za-z])(?=.*[0-9]).+" autocomplete="new-password" class="rounded-xl border border-slate-300 bg-white px-3 py-2 dark:border-slate-700 dark:bg-slate-800" />
+      </label>
+      <p class="text-xs text-slate-500">{{ t('ADMIN_USERS.CREATE_STAFF.PASSWORD_HELP') }}</p>
+      <div class="flex gap-3">
+        <button type="submit" data-testid="create-staff-submit" [disabled]="isCreatingStaff()" class="rounded-xl bg-emerald-600 px-5 py-2 text-sm font-semibold text-white disabled:opacity-50">{{ t('ADMIN_USERS.CREATE_STAFF.SUBMIT') }}</button>
+        <button type="button" data-testid="create-staff-cancel" [disabled]="isCreatingStaff()" (click)="closeCreateStaff()" class="rounded-xl border border-slate-300 px-5 py-2 text-sm font-semibold dark:border-slate-700">{{ t('ADMIN_USERS.CREATE_STAFF.CANCEL') }}</button>
+      </div>
+    </form>
+  }
+
   @if (errorMessage()) {
     <p
       class="mb-5 rounded-xl bg-rose-50 p-4 text-sm font-medium text-rose-800 ring-1 ring-rose-200 dark:bg-rose-950/50 dark:text-rose-200 dark:ring-rose-800/80"

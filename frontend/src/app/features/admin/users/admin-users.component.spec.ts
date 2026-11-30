@@ -15,6 +15,20 @@ const EN = {
     TABLE: { USERNAME: 'Username', EMAIL: 'Email', ROLES: 'Roles', STATUS: 'Status', SEEDED: 'Protected' },
     ROLES: { BUYER_TENANT: 'Buyer/Tenant', OWNER: 'Owner', AGENT: 'Agent', MAINTENANCE_STAFF: 'Maintenance', ADMIN: 'Admin' },
     PAGINATION: { PREVIOUS: 'Previous', NEXT: 'Next' },
+    CREATE_STAFF: {
+      OPEN: 'Create maintenance staff',
+      TITLE: 'Create maintenance staff account',
+      USERNAME: 'Username',
+      EMAIL: 'Email',
+      PHONE: 'Phone',
+      PASSWORD: 'Temporary password',
+      PASSWORD_HELP: 'Use at least 8 characters with a letter and a number.',
+      SUBMIT: 'Create account',
+      CANCEL: 'Cancel',
+      CREATED: 'Maintenance staff account created.',
+      DUPLICATE: 'Username or email is already registered.',
+      FAILED: 'Could not create the maintenance staff account.'
+    },
     EMPTY: { TITLE: 'No users found', DESCRIPTION: 'Try different filters.' },
     ERRORS: {
       LOAD_FAILED: 'Could not load users.',
@@ -37,9 +51,12 @@ class FakeAdminUserService {
   listCalls: Array<{ filters: AdminUserFilters; page: number; size: number }> = [];
   grantCalls: Array<{ id: number; role: string }> = [];
   revokeCalls: Array<{ id: number; role: string }> = [];
+  createStaffCalls: Array<{ username: string; email: string; phone: string; password: string }> = [];
   listResponse: () => Observable<PageResponse<AdminUserResponse>> = () => of(page([]));
   grantResponse: (id: number, role: string) => Observable<AdminUserResponse> = (id) => of(user(id, []));
   revokeResponse: (id: number, role: string) => Observable<AdminUserResponse> = (id) => of(user(id, []));
+  createStaffResponse: (request: { username: string; email: string; phone: string; password: string }) => Observable<AdminUserResponse> =
+    (request) => of({ ...user(8, ['MAINTENANCE_STAFF']), username: request.username, email: request.email, phone: request.phone });
 
   list(filters: AdminUserFilters, pageNo: number, size: number) {
     this.listCalls.push({ filters, page: pageNo, size });
@@ -52,6 +69,10 @@ class FakeAdminUserService {
   revokeRole(id: number, role: string) {
     this.revokeCalls.push({ id, role });
     return this.revokeResponse(id, role);
+  }
+  createStaff(request: { username: string; email: string; phone: string; password: string }) {
+    this.createStaffCalls.push(request);
+    return this.createStaffResponse(request);
   }
 }
 
@@ -113,6 +134,74 @@ describe('AdminUsersComponent (SCRUM-69, listing 22)', () => {
     await create();
 
     expect(q('api-error')?.textContent).toContain('Could not load users.');
+  });
+
+  it('opens the maintenance staff creation form from Manage Users', async () => {
+    await create();
+
+    expect(q('create-staff-open')).not.toBeNull();
+    (q('create-staff-open') as HTMLButtonElement).click();
+    await settle();
+
+    expect(q('create-staff-form')).not.toBeNull();
+    expect(q('create-staff-password')).not.toBeNull();
+  });
+
+  it('submits a valid staff form, refreshes the list, and shows success', async () => {
+    fake.listResponse = () => of(page([user(8, ['MAINTENANCE_STAFF'])]));
+    await create();
+    (q('create-staff-open') as HTMLButtonElement).click();
+    await settle();
+
+    const values: Record<string, string> = {
+      'create-staff-username': 'new_staff',
+      'create-staff-email': 'new_staff@sakan.test',
+      'create-staff-phone': '+201012345678',
+      'create-staff-password': 'StaffPass123'
+    };
+    for (const [testId, value] of Object.entries(values)) {
+      const input = q(testId) as HTMLInputElement;
+      input.value = value;
+      input.dispatchEvent(new Event('input'));
+    }
+
+    (q('create-staff-form') as HTMLFormElement).dispatchEvent(
+      new Event('submit', { bubbles: true, cancelable: true })
+    );
+    await settle();
+
+    expect(fake.createStaffCalls).toEqual([{
+      username: 'new_staff', email: 'new_staff@sakan.test', phone: '+201012345678', password: 'StaffPass123'
+    }]);
+    expect(fake.listCalls.length).toBeGreaterThan(1);
+    expect(rows().length).toBe(1);
+    expect(el().textContent).toContain('Maintenance staff account created.');
+  });
+
+  it('keeps the form open and reports duplicate account conflict', async () => {
+    fake.createStaffResponse = () => throwError(() => new HttpErrorResponse({ status: 409 }));
+    await create();
+    (q('create-staff-open') as HTMLButtonElement).click();
+    await settle();
+
+    const values: Record<string, string> = {
+      'create-staff-username': 'duplicate_staff',
+      'create-staff-email': 'duplicate@sakan.test',
+      'create-staff-phone': '+201012345678',
+      'create-staff-password': 'StaffPass123'
+    };
+    for (const [testId, value] of Object.entries(values)) {
+      const input = q(testId) as HTMLInputElement;
+      input.value = value;
+      input.dispatchEvent(new Event('input'));
+    }
+    (q('create-staff-form') as HTMLFormElement).dispatchEvent(
+      new Event('submit', { bubbles: true, cancelable: true })
+    );
+    await settle();
+
+    expect(q('create-staff-form')).not.toBeNull();
+    expect(el().textContent).toContain('Username or email is already registered.');
   });
 
   it('applying filters reloads from page 0 with the entered values', async () => {
