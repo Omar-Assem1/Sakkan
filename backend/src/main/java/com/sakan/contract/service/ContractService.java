@@ -7,6 +7,7 @@ import java.util.Optional;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -15,6 +16,8 @@ import com.sakan.common.domain.Currency;
 import com.sakan.common.exception.ContractConflictException;
 import com.sakan.common.exception.ForbiddenOperationException;
 import com.sakan.common.exception.ResourceNotFoundException;
+import com.sakan.common.i18n.AcceptLanguageResolver;
+import com.sakan.common.i18n.LocalisedCatalogLookup;
 import com.sakan.common.security.CurrentUserProvider;
 import com.sakan.contract.domain.Contract;
 import com.sakan.contract.domain.ContractStatus;
@@ -40,6 +43,12 @@ public class ContractService {
     private final PropertyOwnershipChecker propertyOwnershipChecker;
     private final CurrentUserProvider currentUserProvider;
     private final Clock clock;
+    private LocalisedCatalogLookup catalogLookup;
+
+    @Autowired(required = false)
+    public void setCatalogLookup(LocalisedCatalogLookup catalogLookup) {
+        this.catalogLookup = catalogLookup;
+    }
 
     public ContractService(
             ContractRepository contractRepository,
@@ -111,7 +120,7 @@ public class ContractService {
         }
         log.info("Contract {} created in DRAFT from offer {} for property {} by user {}",
                 saved.getId(), saved.getOfferId(), saved.getPropertyId(), currentUserId);
-        return ContractResponse.from(saved);
+        return toLocalisedResponse(saved);
     }
 
     /** Lookup used by the maintenance module (FR-35) to verify an active lease for a tenant/property. */
@@ -119,7 +128,17 @@ public class ContractService {
     public Optional<ContractResponse> findActiveContract(Long tenantId, Long propertyId) {
         return contractRepository
                 .findFirstByTenantIdAndPropertyIdAndStatus(tenantId, propertyId, ContractStatus.ACTIVE)
-                .map(ContractResponse::from);
+                .map(this::toLocalisedResponse);
+    }
+
+    private ContractResponse toLocalisedResponse(Contract contract) {
+        if (catalogLookup == null) {
+            return ContractResponse.from(contract);
+        }
+        boolean arabic = AcceptLanguageResolver.prefersArabicFromCurrentRequest();
+        LocalisedCatalogLookup.LocalisedNames names =
+                catalogLookup.findNamesForProperty(contract.getPropertyId(), arabic);
+        return ContractResponse.from(contract, names.locationName(), names.amenityNames());
     }
 
     private void validateRequestDates(CreateContractRequest request) {
