@@ -281,7 +281,10 @@
       "NO_DESCRIPTION": "No additional description provided for this property.",
       "NO_AMENITIES": "No specific amenities listed for this property.",
       "OPEN_FULL_BOOKING": "Open full viewing request page",
-      "OWNER_SLOTS_SUBTITLE": "Manage available viewing time slots and incoming requests for your property."
+      "OWNER_SLOTS_SUBTITLE": "Manage available viewing time slots and incoming requests for your property.",
+      "CONTACT_WHATSAPP": "Contact via WhatsApp",
+      "OPENING_WHATSAPP": "Opening WhatsApp...",
+      "WHATSAPP_ERROR": "Could not prepare WhatsApp contact. Please try again."
     }
   },
   "MY_PROPERTIES": {
