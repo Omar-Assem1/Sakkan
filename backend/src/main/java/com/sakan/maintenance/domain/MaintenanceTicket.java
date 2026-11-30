@@ -2,23 +2,111 @@ package com.sakan.maintenance.domain;
 
 import java.time.Instant;
 
-// Micro-Slice 1a POJO compile stub: JPA @Entity/@Table mappings are added in Micro-Slice 1b alongside V35
-// so Spring Boot's entity scanner does not validate against a missing table during the 1a Red IT run.
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.PrePersist;
+import jakarta.persistence.PreUpdate;
+import jakarta.persistence.Table;
+
+@Entity
+@Table(name = "maintenance_ticket")
 public class MaintenanceTicket {
 
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
+
+    @Column(name = "property_id", nullable = false, updatable = false)
     private Long propertyId;
+
+    @Column(name = "contract_id", nullable = false, updatable = false)
     private Long contractId;
+
+    @Column(name = "tenant_id", nullable = false, updatable = false)
     private Long tenantId;
+
+    @Column(name = "assigned_staff_id")
     private Long assignedStaffId;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "category", nullable = false, length = 32)
     private TicketCategory category;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "priority", nullable = false, length = 16)
     private TicketPriority priority;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "status", nullable = false, length = 16)
     private TicketStatus status = TicketStatus.OPEN;
+
+    @Column(name = "title", nullable = false, length = 150)
     private String title;
+
+    @Column(name = "description", nullable = false, columnDefinition = "TEXT")
     private String description;
+
+    @Column(name = "preferred_visit_time", length = 200)
     private String preferredVisitTime;
+
+    @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;
+
+    @Column(name = "updated_at", nullable = false)
     private Instant updatedAt;
+
+    protected MaintenanceTicket() {
+    }
+
+    public static MaintenanceTicket open(
+            Long propertyId,
+            Long contractId,
+            Long tenantId,
+            TicketCategory category,
+            TicketPriority priority,
+            String title,
+            String description,
+            String preferredVisitTime,
+            Instant now) {
+        MaintenanceTicket ticket = new MaintenanceTicket();
+        ticket.propertyId = propertyId;
+        ticket.contractId = contractId;
+        ticket.tenantId = tenantId;
+        ticket.assignedStaffId = null;
+        ticket.category = category;
+        ticket.priority = priority;
+        ticket.status = TicketStatus.OPEN;
+        ticket.title = title;
+        ticket.description = description;
+        ticket.preferredVisitTime = preferredVisitTime;
+        ticket.createdAt = now;
+        ticket.updatedAt = now;
+        return ticket;
+    }
+
+    @PrePersist
+    void onCreate() {
+        Instant now = Instant.now();
+        if (createdAt == null) {
+            createdAt = now;
+        }
+        if (updatedAt == null) {
+            updatedAt = now;
+        }
+        if (status == null) {
+            status = TicketStatus.OPEN;
+        }
+    }
+
+    @PreUpdate
+    void onUpdate() {
+        updatedAt = Instant.now();
+    }
 
     public Long getId() {
         return id;
