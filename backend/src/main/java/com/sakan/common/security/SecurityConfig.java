@@ -54,6 +54,7 @@ public class SecurityConfig {
                 // --- public ---
                 .requestMatchers(HttpMethod.POST, "/api/auth/register", "/api/auth/login", "/api/auth/admin/login").permitAll()
                 .requestMatchers(HttpMethod.POST, "/api/auth/google/exchange", "/api/auth/google/complete").permitAll()
+                .requestMatchers(HttpMethod.POST, "/api/leads").permitAll()
                 .requestMatchers("/oauth2/**", "/login/oauth2/**").permitAll()
                 .requestMatchers(HttpMethod.GET, "/api/property-images/**").permitAll()
                 .requestMatchers(HttpMethod.GET, "/api/locations/governorates", "/api/locations/cities",
