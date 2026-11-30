@@ -9,7 +9,11 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import java.math.BigDecimal;
+import java.time.Clock;
+import java.time.Instant;
 import java.time.LocalDate;
+import java.time.ZoneOffset;
+import java.util.Optional;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -25,9 +29,17 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.context.WebApplicationContext;
 
 import com.sakan.common.domain.Currency;
+import com.sakan.common.security.CurrentUserProvider;
 import com.sakan.contract.domain.Contract;
 import com.sakan.contract.domain.ContractStatus;
+import com.sakan.contract.dto.ContractResponse;
+import com.sakan.contract.dto.CreateContractRequest;
 import com.sakan.contract.repository.ContractRepository;
+import com.sakan.contract.service.ContractService;
+import com.sakan.contract.service.OfferClient;
+import com.sakan.contract.service.OfferSnapshot;
+import com.sakan.contract.service.PropertyOwnershipChecker;
+import com.sakan.contract.service.PropertyOwnershipChecker.PropertyParties;
 import com.sakan.support.AbstractIntegrationTest;
 import com.sakan.support.security.EndpointSecurityAssertions;
 import com.sakan.support.security.Role;
@@ -47,6 +59,9 @@ class ContractControllerIntegrationTest extends AbstractIntegrationTest {
 
     @Autowired
     private JdbcTemplate jdbcTemplate;
+
+    @Autowired
+    private CurrentUserProvider currentUserProvider;
 
     private MockMvc mvc;
 
@@ -156,6 +171,39 @@ class ContractControllerIntegrationTest extends AbstractIntegrationTest {
                 """,
                 7002L, 100L, 10L, 20L, start, start.plusMonths(6), BigDecimal.ZERO, "EGP", "DRAFT"))
                 .isInstanceOf(DataIntegrityViolationException.class);
+    }
+
+    @Test
+    @DisplayName("ContractService createFromOffer persists DRAFT contract to real PostGIS with real property ownerId")
+    void serviceCreateFlow_persistsContractRowInRealPostgresDatabase() {
+        Clock fixedClock = Clock.fixed(Instant.parse("2026-12-01T10:00:00Z"), ZoneOffset.UTC);
+        LocalDate start = LocalDate.of(2026, 12, 1);
+        LocalDate end = start.plusMonths(12);
+        long offerId = 8001L;
+        long propertyId = 50L;
+        long ownerId = 10L;
+        long agentId = 11L;
+        long tenantId = 20L;
+
+        OfferClient stubOfferClient = id -> new OfferSnapshot(
+                offerId, propertyId, tenantId, new BigDecimal("15000.00"), "EGP", "ACCEPTED");
+        PropertyOwnershipChecker stubOwnershipChecker = (propId, userId) ->
+                Optional.of(new PropertyParties(ownerId, agentId));
+
+        ContractService service = new ContractService(
+                contractRepository, stubOfferClient, stubOwnershipChecker, currentUserProvider, fixedClock);
+
+        ContractResponse created = service.createFromOffer(new CreateContractRequest(offerId, start, end), agentId);
+
+        assertThat(created.id()).isNotNull();
+        Contract persisted = contractRepository.findById(created.id()).orElseThrow();
+        assertThat(persisted.getOfferId()).isEqualTo(offerId);
+        assertThat(persisted.getPropertyId()).isEqualTo(propertyId);
+        assertThat(persisted.getOwnerId()).isEqualTo(ownerId);
+        assertThat(persisted.getTenantId()).isEqualTo(tenantId);
+        assertThat(persisted.getMonthlyRent()).isEqualByComparingTo(new BigDecimal("15000.00"));
+        assertThat(persisted.getCurrency()).isEqualTo(Currency.EGP);
+        assertThat(persisted.getStatus()).isEqualTo(ContractStatus.DRAFT);
     }
 
     private static Contract newContract(

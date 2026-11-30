@@ -138,6 +138,11 @@ public class GlobalExceptionHandler {
         return createProblem(HttpStatus.CONFLICT, "Conflict", ex.getMessage(), "slot-conflict", request);
     }
 
+    @ExceptionHandler(ContractConflictException.class)
+    public ProblemDetail handleContractConflict(ContractConflictException ex, HttpServletRequest request) {
+        return createProblem(HttpStatus.CONFLICT, "Conflict", ex.getMessage(), "contract-conflict", request);
+    }
+
     @ExceptionHandler(RoleConflictException.class)
     public ProblemDetail handleRoleConflict(RoleConflictException ex, HttpServletRequest request) {
         return createProblem(HttpStatus.CONFLICT, "Conflict", ex.getMessage(), "role-conflict", request);

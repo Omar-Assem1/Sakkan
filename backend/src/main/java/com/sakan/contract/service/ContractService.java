@@ -1,16 +1,18 @@
 package com.sakan.contract.service;
 
 import java.math.BigDecimal;
+import java.time.Clock;
 import java.time.LocalDate;
 import java.util.Optional;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.sakan.common.domain.Currency;
+import com.sakan.common.exception.ContractConflictException;
 import com.sakan.common.exception.ForbiddenOperationException;
 import com.sakan.common.exception.ResourceNotFoundException;
 import com.sakan.common.security.CurrentUserProvider;
@@ -37,25 +39,19 @@ public class ContractService {
     private final OfferClient offerClient;
     private final PropertyOwnershipChecker propertyOwnershipChecker;
     private final CurrentUserProvider currentUserProvider;
+    private final Clock clock;
 
-    @Autowired
     public ContractService(
             ContractRepository contractRepository,
             OfferClient offerClient,
             PropertyOwnershipChecker propertyOwnershipChecker,
-            CurrentUserProvider currentUserProvider) {
+            CurrentUserProvider currentUserProvider,
+            Clock clock) {
         this.contractRepository = contractRepository;
         this.offerClient = offerClient;
         this.propertyOwnershipChecker = propertyOwnershipChecker;
         this.currentUserProvider = currentUserProvider;
-    }
-
-    /** Convenience constructor for isolated unit tests that pass {@code currentUserId} explicitly. */
-    public ContractService(
-            ContractRepository contractRepository,
-            OfferClient offerClient,
-            PropertyOwnershipChecker propertyOwnershipChecker) {
-        this(contractRepository, offerClient, propertyOwnershipChecker, null);
+        this.clock = clock;
     }
 
     /** Creates a DRAFT contract from an accepted offer on behalf of the currently authenticated user. */
@@ -73,18 +69,20 @@ public class ContractService {
             throw new ResourceNotFoundException("Offer " + request.offerId() + " not found");
         }
 
-        if (!ACCEPTED_OFFER_STATUS.equalsIgnoreCase(offer.status())) {
-            throw new IllegalStateException(
-                    "Contract can only be created from an ACCEPTED offer (current status: " + offer.status() + ")");
-        }
-
-        if (!propertyOwnershipChecker.isOwnerOrAgent(offer.propertyId(), currentUserId)) {
+        PropertyOwnershipChecker.PropertyParties parties =
+                propertyOwnershipChecker.findParties(offer.propertyId(), currentUserId).orElse(null);
+        if (parties == null || !parties.isOwnerOrAgent(currentUserId)) {
             throw new ForbiddenOperationException(
                     "Only the property owner or assigned agent can create a contract for this offer");
         }
 
+        if (!ACCEPTED_OFFER_STATUS.equalsIgnoreCase(offer.status())) {
+            throw new ContractConflictException(
+                    "Contract can only be created from an ACCEPTED offer (current status: " + offer.status() + ")");
+        }
+
         if (contractRepository.existsByOfferId(offer.offerId())) {
-            throw new IllegalStateException("A contract already exists for offer " + offer.offerId());
+            throw new ContractConflictException("A contract already exists for offer " + offer.offerId());
         }
 
         BigDecimal rent = offer.amount();
@@ -97,7 +95,7 @@ public class ContractService {
         Contract contract = new Contract();
         contract.setOfferId(offer.offerId());
         contract.setPropertyId(offer.propertyId());
-        contract.setOwnerId(currentUserId);
+        contract.setOwnerId(parties.ownerId());
         contract.setTenantId(offer.tenantId());
         contract.setStartDate(request.startDate());
         contract.setEndDate(request.endDate());
@@ -105,7 +103,12 @@ public class ContractService {
         contract.setCurrency(currency);
         contract.setStatus(ContractStatus.DRAFT);
 
-        Contract saved = contractRepository.save(contract);
+        Contract saved;
+        try {
+            saved = contractRepository.saveAndFlush(contract);
+        } catch (DataIntegrityViolationException ex) {
+            throw new ContractConflictException("A contract already exists for offer " + offer.offerId());
+        }
         log.info("Contract {} created in DRAFT from offer {} for property {} by user {}",
                 saved.getId(), saved.getOfferId(), saved.getPropertyId(), currentUserId);
         return ContractResponse.from(saved);
@@ -123,7 +126,7 @@ public class ContractService {
         if (request == null || request.startDate() == null || request.endDate() == null) {
             throw new IllegalArgumentException("startDate and endDate are required");
         }
-        if (request.startDate().isBefore(LocalDate.now())) {
+        if (request.startDate().isBefore(LocalDate.now(clock))) {
             throw new IllegalArgumentException("startDate must not be in the past");
         }
         if (!request.endDate().isAfter(request.startDate())) {
