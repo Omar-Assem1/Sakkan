@@ -98,7 +98,7 @@ public class OfferService {
                         .forEach(offer -> results.put(offer.getId(), offer));
             }
         }
-        return results.values().stream().map(this::toResponse).toList();
+        return results.values().stream().map(this::toOfferActionResponse).toList();
     }
 
     public OfferResponse counterOffer(Long offerId, OfferActionRequest request, AuthenticatedUser actor) {
@@ -107,7 +107,7 @@ public class OfferService {
         requireStatus(offer, OfferStatus.PENDING);
         if (offer.getExpiresAt() != null && !offer.getExpiresAt().isAfter(Instant.now())) {
             offer.setStatus(OfferStatus.EXPIRED);
-            return toResponse(offerRepository.saveAndFlush(offer));
+            return toOfferActionResponse(offerRepository.saveAndFlush(offer));
         }
         Instant expiresAt = request.expiresAt() == null ? Instant.now().plus(defaultExpiration) : request.expiresAt();
         if (!expiresAt.isAfter(Instant.now())) throw new IllegalArgumentException("Offer expiry must be in the future");
@@ -116,7 +116,7 @@ public class OfferService {
         offer.setMessage(normalizeMessage(request.message()));
         offer.setExpiresAt(expiresAt);
         offer.setStatus(OfferStatus.COUNTERED);
-        return toResponse(offerRepository.saveAndFlush(offer));
+        return toOfferActionResponse(offerRepository.saveAndFlush(offer));
     }
 
     public OfferResponse acceptOffer(Long offerId, AuthenticatedUser actor) {
@@ -144,10 +144,10 @@ public class OfferService {
         if (offer.getExpiresAt() != null && !offer.getExpiresAt().isAfter(Instant.now())) {
             offer.setStatus(OfferStatus.EXPIRED);
             offerRepository.saveAndFlush(offer);
-            return toResponse(offer);
+            return toOfferActionResponse(offer);
         }
         offer.setStatus(decision);
-        return toResponse(offerRepository.saveAndFlush(offer));
+        return toOfferActionResponse(offerRepository.saveAndFlush(offer));
     }
 
     private Offer requireOffer(Long id) {
@@ -195,6 +195,13 @@ public class OfferService {
     }
 
     private OfferResponse toResponse(Offer offer) {
+        return new OfferResponse(offer.getId(), offer.getPropertyId(), offer.getBuyerId(),
+                offer.getAmount(), offer.getCurrency(), offer.getMessage(), offer.getStatus(),
+                offer.getExpiresAt(), offer.getCreatedAt(), offer.getUpdatedAt());
+    }
+
+    /** Maps offers created by the offer-action endpoints without requiring property lookup data. */
+    private OfferResponse toOfferActionResponse(Offer offer) {
         return new OfferResponse(offer.getId(), offer.getPropertyId(), offer.getBuyerId(),
                 offer.getAmount(), offer.getCurrency(), offer.getMessage(), offer.getStatus(),
                 offer.getExpiresAt(), offer.getCreatedAt(), offer.getUpdatedAt());
