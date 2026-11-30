@@ -2,6 +2,7 @@ package com.sakan.maintenance.service;
 
 import java.time.Clock;
 import java.time.Instant;
+import java.util.function.BiConsumer;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -134,12 +135,46 @@ public class MaintenanceTicketServiceImpl implements MaintenanceTicketService {
 
     @Override
     public MaintenanceTicketResponse startTicket(Long ticketId, AuthenticatedUser actor) {
-        throw new UnsupportedOperationException("Implemented in Micro-Slice 2c");
+        return transitionAssignedStaffTicket(ticketId, actor, TicketStatus.IN_PROGRESS, MaintenanceTicket::startWork);
     }
 
     @Override
     public MaintenanceTicketResponse resolveTicket(Long ticketId, AuthenticatedUser actor) {
-        throw new UnsupportedOperationException("Implemented in Micro-Slice 2c");
+        return transitionAssignedStaffTicket(ticketId, actor, TicketStatus.RESOLVED, MaintenanceTicket::resolve);
+    }
+
+    private MaintenanceTicketResponse transitionAssignedStaffTicket(
+            Long ticketId,
+            AuthenticatedUser actor,
+            TicketStatus targetStatus,
+            BiConsumer<MaintenanceTicket, Instant> applyMutation) {
+        MaintenanceTicket ticket = ticketRepository.findByIdForUpdate(ticketId)
+                .orElseThrow(() -> new ResourceNotFoundException("Maintenance ticket " + ticketId + " not found"));
+
+        // Enforce assignee ownership before status validation so non-assigned staff get 403 without probing state.
+        if (ticket.getAssignedStaffId() == null || !ticket.getAssignedStaffId().equals(actor.id())) {
+            throw new ForbiddenOperationException(
+                    "Only the assigned maintenance staff member can update this ticket");
+        }
+
+        TicketStatus previousStatus = ticket.getStatus();
+        Instant now = Instant.now(clock);
+        statusTransitionService.transition(
+                ENTITY_TYPE,
+                ticket.getId(),
+                previousStatus,
+                targetStatus,
+                "user:" + actor.id(),
+                TicketStatusTransitions.rules(),
+                ignored -> applyMutation.accept(ticket, now));
+
+        MaintenanceTicket saved = ticketRepository.save(ticket);
+        // Flush immediately so DB constraints and same-transaction JDBC reads observe the updated status.
+        ticketRepository.flush();
+        log.info("Maintenance ticket {} transitioned {} -> {} by user {}",
+                saved.getId(), previousStatus, targetStatus, actor.id());
+
+        return toResponse(saved);
     }
 
     private static MaintenanceTicketResponse toResponse(MaintenanceTicket ticket) {

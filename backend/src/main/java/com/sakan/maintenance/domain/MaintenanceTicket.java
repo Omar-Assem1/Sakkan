@@ -96,6 +96,16 @@ public class MaintenanceTicket {
         this.updatedAt = Objects.requireNonNull(updatedAt, "updatedAt must not be null");
     }
 
+    public void startWork(Instant updatedAt) {
+        this.status = TicketStatus.IN_PROGRESS;
+        this.updatedAt = Objects.requireNonNull(updatedAt, "updatedAt must not be null");
+    }
+
+    public void resolve(Instant updatedAt) {
+        this.status = TicketStatus.RESOLVED;
+        this.updatedAt = Objects.requireNonNull(updatedAt, "updatedAt must not be null");
+    }
+
     @PrePersist
     void onCreate() {
         Instant now = Instant.now();

@@ -79,6 +79,7 @@ public class SecurityConfig {
                 .requestMatchers(HttpMethod.PATCH, "/api/viewings/*/cancel").hasAnyRole("BUYER_TENANT", "OWNER", "AGENT")
                 .requestMatchers(HttpMethod.POST, "/api/maintenance/tickets").hasRole("BUYER_TENANT")
                 .requestMatchers(HttpMethod.PATCH, "/api/maintenance/tickets/*/assign").hasAnyRole("OWNER", "AGENT", "ADMIN")
+                .requestMatchers(HttpMethod.PATCH, "/api/maintenance/tickets/*/start", "/api/maintenance/tickets/*/resolve").hasRole("MAINTENANCE_STAFF")
                 .requestMatchers(HttpMethod.GET, "/api/leads").hasAnyRole("OWNER", "AGENT")
                 .requestMatchers(HttpMethod.PATCH, "/api/leads/*/status").hasAnyRole("OWNER", "AGENT")
 
