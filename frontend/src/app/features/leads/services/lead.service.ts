@@ -23,4 +23,8 @@ export class LeadService {
   updateLeadStatus(id: number, status: LeadStatus): Observable<LeadResponse> {
     return this.http.patch<LeadResponse>(`${this.baseUrl}/${id}/status`, { status });
   }
+
+  recordWhatsAppLead(propertyId: number): Observable<LeadResponse> {
+    return this.http.post<LeadResponse>(`${this.baseUrl}/whatsapp`, { propertyId });
+  }
 }

@@ -69,4 +69,29 @@ describe('LeadService', () => {
     expect(req.request.body).toEqual({ status: 'CONTACTED' });
     req.flush(updated);
   });
+
+  it('posts a WhatsApp lead via /api/leads/whatsapp', () => {
+    const created: LeadResponse = {
+      id: 9,
+      propertyId: 12,
+      propertyTitle: 'Maadi Villa',
+      userId: 33,
+      userName: 'salma',
+      userEmail: 'salma@example.test',
+      userPhone: '+201000000000',
+      status: 'NEW',
+      createdAt: '2026-11-30T10:00:00Z',
+      updatedAt: '2026-11-30T10:00:00Z',
+    };
+
+    service.recordWhatsAppLead(12).subscribe((res) => {
+      expect(res.id).toBe(9);
+      expect(res.status).toBe('NEW');
+    });
+
+    const req = httpMock.expectOne('/api/leads/whatsapp');
+    expect(req.request.method).toBe('POST');
+    expect(req.request.body).toEqual({ propertyId: 12 });
+    req.flush(created);
+  });
 });
