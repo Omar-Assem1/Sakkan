@@ -95,5 +95,9 @@ public class Offer {
     public Instant getUpdatedAt() { return updatedAt; }
 
     public void setStatus(OfferStatus status) { this.status = status; }
+    public void setAmount(BigDecimal amount) { this.amount = amount; }
+    public void setCurrency(Currency currency) { this.currency = currency; }
+    public void setMessage(String message) { this.message = message; }
+    public void setExpiresAt(Instant expiresAt) { this.expiresAt = expiresAt; }
     public void setArchived(boolean archived) { this.archived = archived; }
 }

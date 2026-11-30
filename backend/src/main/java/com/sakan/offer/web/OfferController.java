@@ -8,9 +8,13 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 
 import com.sakan.common.security.CurrentUserProvider;
 import com.sakan.offer.dto.CreateOfferRequest;
+import com.sakan.offer.dto.OfferActionRequest;
 import com.sakan.offer.dto.OfferResponse;
 import com.sakan.offer.service.OfferService;
 
@@ -51,5 +55,33 @@ public class OfferController {
     public ResponseEntity<OfferResponse> createOffer(@Valid @RequestBody CreateOfferRequest request) {
         OfferResponse created = offerService.createOffer(request, currentUser.require());
         return ResponseEntity.created(URI.create("/api/offers/" + created.id())).body(created);
+    }
+
+    @GetMapping("/my")
+    @PreAuthorize("hasAnyRole('BUYER_TENANT', 'OWNER', 'AGENT')")
+    @Operation(summary = "List the authenticated user's sent and received offers")
+    public java.util.List<OfferResponse> myOffers() {
+        return offerService.myOffers(currentUser.require());
+    }
+
+    @PatchMapping("/{id}/counter")
+    @PreAuthorize("hasAnyRole('OWNER', 'AGENT')")
+    @Operation(summary = "Counter a pending offer as the listing owner or assigned agent")
+    public OfferResponse counter(@PathVariable Long id, @Valid @RequestBody OfferActionRequest request) {
+        return offerService.counterOffer(id, request, currentUser.require());
+    }
+
+    @PatchMapping("/{id}/accept")
+    @PreAuthorize("hasAnyRole('BUYER_TENANT', 'OWNER', 'AGENT')")
+    @Operation(summary = "Accept an offer as its authorized responding party")
+    public OfferResponse accept(@PathVariable Long id) {
+        return offerService.acceptOffer(id, currentUser.require());
+    }
+
+    @PatchMapping("/{id}/reject")
+    @PreAuthorize("hasAnyRole('BUYER_TENANT', 'OWNER', 'AGENT')")
+    @Operation(summary = "Reject an offer as its authorized responding party")
+    public OfferResponse reject(@PathVariable Long id) {
+        return offerService.rejectOffer(id, currentUser.require());
     }
 }
