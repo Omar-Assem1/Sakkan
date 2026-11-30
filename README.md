@@ -58,6 +58,7 @@ All configurable variables are documented in [`.env.example`](.env.example). In 
 - **Admin account variables:** `ADMIN_USERNAME=admin`, `ADMIN_PASSWORD=change_me` *(DEV ONLY)*
 - **JWT signing secret:** `JWT_SECRET=dev-only-jwt-secret-change-in-production-min-32-chars` *(DEV ONLY)*
 - **Google OAuth2:** `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` (optional in local dev)
+- **Browser API origins:** `CORS_ALLOWED_ORIGINS` (comma-separated exact origins; defaults to `http://localhost:4200`)
 
 > **Security Note:** `.env` is git-ignored. Always replace all `[DEV ONLY]` and `[SECRET]` values with strong secrets in staging/production.
 
@@ -160,6 +161,7 @@ cd frontend && npm ci && npm start
 - `backend/` — Spring Boot API (feature modules under `com.sakan`)
 - `frontend/` — Angular SPA
 - `docs/` — Milestone documents, requirements, diagrams
+- [Authentication flow, components, credentials, and tokens](docs/authentication.md)
 
 **Branch flow:** `main` (release) <- `stage` (testing) <- `dev` (integration) <- `milestone_1/feat-SCRUM-<id>-<description>`
 Pull requests only. Commit messages and PR titles start with the Jira key (for example `SCRUM-14`).
