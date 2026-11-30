@@ -410,6 +410,75 @@
           }
         }
       }
+    },
+    "/api/maintenance/tickets": {
+      "post": {
+        "tags": ["Maintenance Tickets"],
+        "summary": "Submit a maintenance ticket",
+        "description": "Creates an OPEN maintenance ticket for a property on which the authenticated tenant holds an ACTIVE rental contract.",
+        "operationId": "submitTicket",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateMaintenanceTicketRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Maintenance ticket created with status OPEN",
+            "headers": {
+              "Location": {
+                "description": "URI of the newly created maintenance ticket",
+                "schema": {
+                  "type": "string",
+                  "example": "/api/maintenance/tickets/1"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MaintenanceTicketResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation error or invalid enum value",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Caller is not a BUYER_TENANT or has no ACTIVE contract on the property",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -565,6 +634,48 @@
       "RoleChangeRequest": {
         "type": "object", "required": ["role"],
         "properties": { "role": { "type": "string", "enum": ["BUYER_TENANT", "OWNER", "AGENT", "MAINTENANCE_STAFF", "ADMIN"] } }
+      },
+      "TicketCategory": {
+        "type": "string",
+        "enum": ["PLUMBING", "ELECTRICAL", "HVAC", "APPLIANCE", "STRUCTURAL", "PEST_CONTROL", "GENERAL"]
+      },
+      "TicketPriority": {
+        "type": "string",
+        "enum": ["LOW", "MEDIUM", "HIGH", "URGENT"]
+      },
+      "TicketStatus": {
+        "type": "string",
+        "enum": ["OPEN", "ASSIGNED", "IN_PROGRESS", "RESOLVED"]
+      },
+      "CreateMaintenanceTicketRequest": {
+        "type": "object",
+        "required": ["propertyId", "category", "priority", "title", "description"],
+        "properties": {
+          "propertyId": { "type": "integer", "format": "int64", "minimum": 1, "example": 50 },
+          "category": { "$ref": "#/components/schemas/TicketCategory" },
+          "priority": { "$ref": "#/components/schemas/TicketPriority" },
+          "title": { "type": "string", "minLength": 1, "maxLength": 150, "example": "Leaking kitchen sink pipe" },
+          "description": { "type": "string", "minLength": 1, "maxLength": 2000, "example": "Water drips continuously from the trap under the kitchen sink." },
+          "preferredVisitTime": { "type": "string", "maxLength": 200, "nullable": true, "example": "Weekdays 18:00-20:00" }
+        }
+      },
+      "MaintenanceTicketResponse": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "integer", "format": "int64" },
+          "propertyId": { "type": "integer", "format": "int64" },
+          "contractId": { "type": "integer", "format": "int64" },
+          "tenantId": { "type": "integer", "format": "int64" },
+          "assignedStaffId": { "type": "integer", "format": "int64", "nullable": true },
+          "category": { "$ref": "#/components/schemas/TicketCategory" },
+          "priority": { "$ref": "#/components/schemas/TicketPriority" },
+          "status": { "$ref": "#/components/schemas/TicketStatus" },
+          "title": { "type": "string" },
+          "description": { "type": "string" },
+          "preferredVisitTime": { "type": "string", "nullable": true },
+          "createdAt": { "type": "string", "format": "date-time" },
+          "updatedAt": { "type": "string", "format": "date-time" }
+        }
       }
     }
   }
