@@ -7,6 +7,7 @@ import { TokenStorageService } from '../../../core/services/token-storage.servic
 import { ViewingSlotService } from '../../viewings/services/viewing-slot.service';
 import { ViewingService } from '../../viewings/services/viewing.service';
 import { LeadService } from '../../leads/services/lead.service';
+import { OfferService } from '../../offers/services/offer.service';
 import { PropertyResponse } from '../models/property.model';
 import { PropertyImageService } from '../services/property-image.service';
 import { PropertyService } from '../services/property.service';
@@ -51,6 +52,7 @@ describe('PropertyDetailComponent', () => {
   let slotServiceSpy: { getSlots: ReturnType<typeof vi.fn> };
   let viewingServiceSpy: { requestViewing: ReturnType<typeof vi.fn> };
   let leadServiceSpy: { recordWhatsAppLead: ReturnType<typeof vi.fn> };
+  let offerServiceSpy: { createOffer: ReturnType<typeof vi.fn> };
   let tokenStorage: TokenStorageService;
 
   beforeEach(async () => {
@@ -121,6 +123,7 @@ describe('PropertyDetailComponent', () => {
       ),
     };
     leadServiceSpy = { recordWhatsAppLead: vi.fn().mockReturnValue(new Subject()) };
+    offerServiceSpy = { createOffer: vi.fn().mockReturnValue(of({})) };
 
     await TestBed.configureTestingModule({
       imports: [
@@ -139,6 +142,7 @@ describe('PropertyDetailComponent', () => {
         { provide: ViewingSlotService, useValue: slotServiceSpy },
         { provide: ViewingService, useValue: viewingServiceSpy },
         { provide: LeadService, useValue: leadServiceSpy },
+        { provide: OfferService, useValue: offerServiceSpy },
         {
           provide: ActivatedRoute,
           useValue: {
@@ -194,6 +198,23 @@ describe('PropertyDetailComponent', () => {
       notes: 'See you there',
     });
     expect(component.bookingSuccess()).toBe(true);
+  });
+
+  it('keeps the offer submit button enabled when the selected expiry is in the past', () => {
+    tokenStorage.saveRole('BUYER_TENANT');
+    tokenStorage.saveToken(createJwt({ sub: '99', roles: ['BUYER_TENANT'] }));
+    component.offerAmount.set(500000);
+    component.offerExpiry.set('2020-01-01T10:00');
+    fixture.detectChanges();
+
+    component.submitOffer();
+    fixture.detectChanges();
+
+    const submitButton = fixture.nativeElement.querySelector('button[type="submit"]') as HTMLButtonElement;
+    expect(component.offerError()).toBe('OFFERS.ERRORS.EXPIRY');
+    expect(component.submittingOffer()).toBe(false);
+    expect(offerServiceSpy.createOffer).not.toHaveBeenCalled();
+    expect(submitButton.disabled).toBe(false);
   });
 
   it('allows owner to archive and republish a property and hides Request Viewing panel for own property', () => {

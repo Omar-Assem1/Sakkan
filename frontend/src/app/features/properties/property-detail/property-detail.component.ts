@@ -408,28 +408,6 @@ import { PropertyService } from '../services/property.service';
               <div
                 class="rounded-2xl border border-slate-200 bg-white p-6 shadow-2xs dark:border-slate-800 dark:bg-slate-900"
               >
-                @if (canSubmitOffer() && prop.status === 'PUBLISHED') {
-                  <form class="mb-6 space-y-3 border-b border-slate-100 pb-5 dark:border-slate-800" (ngSubmit)="submitOffer()">
-                    <h2 class="text-lg font-bold text-slate-900 dark:text-slate-100">{{ 'OFFERS.MAKE_TITLE' | transloco }}</h2>
-                    <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300">{{ 'OFFERS.AMOUNT' | transloco }}
-                      <input type="number" name="offerAmount" min="0.01" step="0.01" required [ngModel]="offerAmount()" (ngModelChange)="offerAmount.set($event)" class="mt-1 w-full rounded-lg border border-slate-300 bg-white p-2 text-sm dark:border-slate-700 dark:bg-slate-800" />
-                    </label>
-                    <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300">{{ 'OFFERS.CURRENCY' | transloco }}
-                      <select name="offerCurrency" [ngModel]="offerCurrency()" (ngModelChange)="offerCurrency.set($event)" class="mt-1 w-full rounded-lg border border-slate-300 bg-white p-2 text-sm dark:border-slate-700 dark:bg-slate-800">
-                        <option value="EGP">EGP</option><option value="USD">USD</option>
-                      </select>
-                    </label>
-                    <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300">{{ 'OFFERS.MESSAGE' | transloco }}
-                      <textarea name="offerMessage" maxlength="1000" rows="2" [ngModel]="offerMessage()" (ngModelChange)="offerMessage.set($event)" class="mt-1 w-full rounded-lg border border-slate-300 bg-white p-2 text-sm dark:border-slate-700 dark:bg-slate-800"></textarea>
-                    </label>
-                    <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300">{{ 'OFFERS.EXPIRY' | transloco }}
-                      <input type="datetime-local" name="offerExpiry" [min]="minExpiry" [ngModel]="offerExpiry()" (ngModelChange)="offerExpiry.set($event)" class="mt-1 w-full rounded-lg border border-slate-300 bg-white p-2 text-sm dark:border-slate-700 dark:bg-slate-800" />
-                    </label>
-                    @if (offerError()) { <p role="alert" class="text-xs text-rose-700">{{ offerError()! | transloco }}</p> }
-                    @if (offerSent()) { <p role="status" class="text-xs text-emerald-700">{{ 'OFFERS.SUBMITTED' | transloco }}</p> }
-                    <button type="submit" [disabled]="submittingOffer() || offerAmount() === null || offerAmount()! <= 0" class="w-full rounded-xl bg-emerald-600 px-4 py-2.5 text-sm font-semibold text-white disabled:opacity-50">{{ 'OFFERS.SUBMIT' | transloco }}</button>
-                  </form>
-                }
                 <h2 class="text-lg font-bold text-slate-900 dark:text-slate-100">
                   {{ 'VIEWINGS.AVAILABILITY.SLOTS_HEADING' | transloco }}
                 </h2>
@@ -482,6 +460,28 @@ import { PropertyService } from '../services/property.service';
               <div
                 class="rounded-2xl border border-slate-200 bg-white p-6 shadow-2xs dark:border-slate-800 dark:bg-slate-900"
               >
+                @if (canSubmitOffer() && prop.status === 'PUBLISHED') {
+                  <form class="mb-6 space-y-3 border-b border-slate-100 pb-5 dark:border-slate-800" (ngSubmit)="submitOffer()">
+                    <h2 class="text-lg font-bold text-slate-900 dark:text-slate-100">{{ 'OFFERS.MAKE_TITLE' | transloco }}</h2>
+                    <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300">{{ 'OFFERS.AMOUNT' | transloco }}
+                      <input type="number" name="offerAmount" min="0.01" step="0.01" required [ngModel]="offerAmount()" (ngModelChange)="offerAmount.set($event)" class="mt-1 w-full rounded-lg border border-slate-300 bg-white p-2 text-sm dark:border-slate-700 dark:bg-slate-800" />
+                    </label>
+                    <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300">{{ 'OFFERS.CURRENCY' | transloco }}
+                      <select name="offerCurrency" [ngModel]="offerCurrency()" (ngModelChange)="offerCurrency.set($event)" class="mt-1 w-full rounded-lg border border-slate-300 bg-white p-2 text-sm dark:border-slate-700 dark:bg-slate-800">
+                        <option value="EGP">EGP</option><option value="USD">USD</option>
+                      </select>
+                    </label>
+                    <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300">{{ 'OFFERS.MESSAGE' | transloco }}
+                      <textarea name="offerMessage" maxlength="1000" rows="2" [ngModel]="offerMessage()" (ngModelChange)="offerMessage.set($event)" class="mt-1 w-full rounded-lg border border-slate-300 bg-white p-2 text-sm dark:border-slate-700 dark:bg-slate-800"></textarea>
+                    </label>
+                    <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300">{{ 'OFFERS.EXPIRY' | transloco }}
+                      <input type="datetime-local" name="offerExpiry" [min]="minExpiry" [ngModel]="offerExpiry()" (ngModelChange)="offerExpiry.set($event)" class="mt-1 w-full rounded-lg border border-slate-300 bg-white p-2 text-sm dark:border-slate-700 dark:bg-slate-800" />
+                    </label>
+                    @if (offerError()) { <p role="alert" class="text-xs text-rose-700">{{ offerError()! | transloco }}</p> }
+                    @if (offerSent()) { <p role="status" class="text-xs text-emerald-700">{{ 'OFFERS.SUBMITTED' | transloco }}</p> }
+                    <button type="submit" [disabled]="submittingOffer() || offerAmount() === null || offerAmount()! <= 0" class="w-full rounded-xl bg-emerald-600 px-4 py-2.5 text-sm font-semibold text-white disabled:opacity-50">{{ 'OFFERS.SUBMIT' | transloco }}</button>
+                  </form>
+                }
                 <h2 class="text-lg font-bold text-slate-900 dark:text-slate-100">
                   {{ 'VIEWINGS.REQUEST.TITLE' | transloco }}
                 </h2>
@@ -692,7 +692,6 @@ export class PropertyDetailComponent implements OnInit {
     const prop = this.property();
     const amount = Number(this.offerAmount());
     if (!prop || !Number.isFinite(amount) || amount <= 0 || this.submittingOffer()) return;
-    this.submittingOffer.set(true);
     this.offerError.set(null);
     this.offerSent.set(false);
     const expiry = this.offerExpiry();
@@ -700,6 +699,7 @@ export class PropertyDetailComponent implements OnInit {
       this.offerError.set('OFFERS.ERRORS.EXPIRY');
       return;
     }
+    this.submittingOffer.set(true);
     this.offerService.createOffer(prop.id, amount, this.offerCurrency(), this.offerMessage().trim(), expiry ? new Date(expiry).toISOString() : undefined).subscribe({
       next: () => { this.submittingOffer.set(false); this.offerSent.set(true); this.offerMessage.set(''); },
       error: (err: HttpErrorResponse) => { this.submittingOffer.set(false); this.offerError.set(err.status === 409 ? 'OFFERS.ERRORS.CONFLICT' : err.status === 403 ? 'OFFERS.ERRORS.FORBIDDEN' : 'OFFERS.ERRORS.SUBMIT'); },
