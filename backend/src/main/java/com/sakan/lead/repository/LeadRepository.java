@@ -14,9 +14,6 @@ import com.sakan.lead.dto.LeadResponse;
 
 public interface LeadRepository extends JpaRepository<Lead, Long> {
 
-    /**
-     * Lists leads for properties owned or managed by {@code actorId}, optionally filtered by status.
-     */
     @Query("""
             select new com.sakan.lead.dto.LeadResponse(
                 l.id,
@@ -41,7 +38,6 @@ public interface LeadRepository extends JpaRepository<Lead, Long> {
             @Param("status") LeadStatus status,
             Pageable pageable);
 
-    /** Returns the full inbox projection for a single lead by id. */
     @Query("""
             select new com.sakan.lead.dto.LeadResponse(
                 l.id,

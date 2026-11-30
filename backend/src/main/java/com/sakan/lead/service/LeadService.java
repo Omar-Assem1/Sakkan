@@ -21,7 +21,6 @@ import com.sakan.lead.repository.LeadRepository;
 import com.sakan.property.domain.Property;
 import com.sakan.property.repository.PropertyRepository;
 
-/** Business logic for the owner/agent leads inbox and status updates (FR-40). */
 @Service
 @Transactional(readOnly = true)
 public class LeadService {
@@ -43,7 +42,6 @@ public class LeadService {
         this.statusTransitionService = statusTransitionService;
     }
 
-    /** Returns paginated leads for properties owned or managed by the authenticated owner/agent. */
     public PageResponse<LeadResponse> listInbox(
             AuthenticatedUser actor, LeadStatus status, int page, int size) {
         if (actor == null || !actor.canManageListings()) {
@@ -55,7 +53,6 @@ public class LeadService {
         return PageResponse.from(leadRepository.findInboxForOwnerOrAgent(actor.id(), status, pageable));
     }
 
-    /** Transitions a lead's status after verifying the actor owns or manages the lead's listing. */
     @Transactional
     public LeadResponse updateStatus(Long leadId, LeadStatus targetStatus, AuthenticatedUser actor) {
         if (actor == null || !actor.canManageListings()) {
