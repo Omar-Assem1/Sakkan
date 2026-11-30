@@ -3,6 +3,7 @@
     "TITLE": "Sakan"
   },
   "NAV": {
+    "OFFERS": "Offers",
     "MAIN": "Main navigation",
     "LISTINGS": "Listings",
     "VIEWINGS": "My Viewings",
@@ -15,6 +16,9 @@
     "TOGGLE_THEME_DARK": "Dark",
     "TOGGLE_THEME_LIGHT": "Light",
     "TOGGLE_THEME_LABEL": "Toggle color theme"
+  },
+  "OFFERS": {
+    "TITLE": "Offers and negotiations", "SUBTITLE": "Review the offers you sent and received.", "LOADING": "Loading offers…", "EMPTY": "No offers yet.", "PROPERTY": "Listing", "SENT": "Sent", "RECEIVED": "Received", "EXPIRES": "Expires:", "EXPIRY": "Expiry (optional)", "MAKE_TITLE": "Make an offer", "AMOUNT": "Offer amount", "CURRENCY": "Currency", "MESSAGE": "Message", "SUBMIT": "Send offer", "SUBMITTED": "Your offer was sent.", "COUNTER_AMOUNT": "Counter amount", "ACCEPT": "Accept", "COUNTER": "Counter offer", "REJECT": "Reject", "STATUS": { "PENDING": "Pending", "COUNTERED": "Countered", "ACCEPTED": "Accepted", "REJECTED": "Rejected", "EXPIRED": "Expired" }, "ERRORS": { "UNAUTHORIZED": "Sign in to view offers.", "FORBIDDEN": "You do not have access to these offers.", "LOAD": "Offers could not be loaded.", "ACTION": "The offer could not be updated.", "SUBMIT": "The offer could not be sent.", "CONFLICT": "An active offer already exists for this listing, or the offer has changed.", "EXPIRY": "Expiry must be a future date and time." }
   },
   "AUTH": {
     "TITLE": "Sign in to Sakan",
