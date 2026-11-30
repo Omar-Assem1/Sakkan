@@ -7,6 +7,7 @@
     "LISTINGS": "Listings",
     "VIEWINGS": "My Viewings",
     "MY_PROPERTIES": "My Properties",
+    "LEADS": "Leads Inbox",
     "ADMIN": "Admin",
     "LOGIN": "Sign In",
     "LOGOUT": "Sign Out",
@@ -315,6 +316,39 @@
     "ERRORS": {
       "LOAD_FAILED": "Could not load your properties. Please try again.",
       "ACTION_FAILED": "Could not perform this action. Please try again."
+    }
+  },
+  "LEADS": {
+    "TITLE": "Leads Inbox",
+    "SUBTITLE": "Track WhatsApp inquiries on your listings and update their status.",
+    "FILTER_ALL": "All",
+    "TABLE": {
+      "LISTING": "Listing",
+      "USER": "User",
+      "TIME": "Time",
+      "STATUS": "Status",
+      "ACTIONS": "Actions"
+    },
+    "STATUS": {
+      "NEW": "New",
+      "CONTACTED": "Contacted",
+      "CLOSED": "Closed"
+    },
+    "ACTIONS": {
+      "MARK_CONTACTED": "Mark Contacted",
+      "CLOSE": "Close"
+    },
+    "PAGINATION": {
+      "PREVIOUS": "Previous",
+      "NEXT": "Next"
+    },
+    "EMPTY": {
+      "TITLE": "No leads yet",
+      "DESCRIPTION": "WhatsApp inquiries on your listings will appear here."
+    },
+    "ERRORS": {
+      "LOAD_FAILED": "Could not load leads. Please try again.",
+      "UPDATE_FAILED": "Could not update lead status. Please try again."
     }
   }
 }

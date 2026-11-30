@@ -62,6 +62,15 @@ import { UiButtonComponent } from '../ui-button/ui-button.component';
                 >{{ 'NAV.MY_PROPERTIES' | transloco }}</a
               >
             </li>
+            <li>
+              <a
+                routerLink="/leads"
+                routerLinkActive="bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200/70 dark:bg-emerald-950/70 dark:text-emerald-300 dark:ring-emerald-800/80"
+                class="inline-flex items-center gap-1.5 rounded-lg ps-3 pe-3 py-2 text-slate-700 transition hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-800"
+                data-testid="nav-leads"
+                >{{ 'NAV.LEADS' | transloco }}</a
+              >
+            </li>
           }
           @if (isAdmin()) {
             <li>
