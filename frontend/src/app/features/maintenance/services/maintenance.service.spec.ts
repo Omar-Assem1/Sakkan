@@ -3,6 +3,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { TestBed } from '@angular/core/testing';
 import {
   CreateMaintenanceTicketRequest,
+  MaintenanceStaffOptionResponse,
   MaintenanceTicketHistoryResponse,
   MaintenanceTicketResponse,
   PageResponse,
@@ -222,5 +223,23 @@ describe('MaintenanceService', () => {
     expect(resolveReq.request.body).toEqual({});
     resolveReq.flush({ ...sampleTicket, status: 'RESOLVED', assignedStaffId: 42 });
     expect(resolved?.status).toBe('RESOLVED');
+  });
+
+  it('should list available maintenance staff via GET /api/maintenance/staff', () => {
+    const staff: MaintenanceStaffOptionResponse[] = [
+      { id: 40, username: 'alpha_tech' },
+      { id: 41, username: 'zayd_tech' },
+    ];
+
+    let actual: MaintenanceStaffOptionResponse[] | undefined;
+    service.listAvailableStaff().subscribe((options) => {
+      actual = options;
+    });
+
+    const req = httpMock.expectOne('/api/maintenance/staff');
+    expect(req.request.method).toBe('GET');
+    req.flush(staff);
+
+    expect(actual).toEqual(staff);
   });
 });

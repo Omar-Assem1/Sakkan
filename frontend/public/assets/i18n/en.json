@@ -433,7 +433,9 @@
     },
     "PROPERTY_ENTRY": {
       "REPORT_ISSUE": "Report Maintenance Issue",
+      "VIEW_TICKETS": "Maintenance Tickets",
       "MODAL_TITLE": "Report Maintenance Issue",
+      "TICKETS_MODAL_TITLE": "Maintenance Tickets — Property #{{ id }}",
       "MODAL_CLOSE": "Close modal",
       "TICKET_SUBMITTED": "Maintenance ticket #{{ id }} has been submitted for this property.",
       "VIEW_MY_TICKETS": "View My Tickets"
@@ -445,12 +447,18 @@
       "SUBTITLE_MANAGER": "Review, filter, and assign maintenance tickets across your managed properties.",
       "SUBTITLE_STAFF": "Work through maintenance tickets assigned to you and update progress.",
       "SUBTITLE_ADMIN": "Oversee and coordinate maintenance tickets across all properties.",
+      "PROPERTY_SCOPED_BADGE": "Property #{{ id }}",
       "NEW_TICKET": "New Maintenance Ticket",
       "LOADING": "Loading maintenance tickets...",
+      "NO_STAFF_AVAILABLE": "No enabled maintenance staff available for assignment.",
+      "NO_ALTERNATE_STAFF": "No other enabled maintenance staff available for reassignment.",
+      "STAFF_LOAD_FAILED": "Could not load assignable maintenance staff list.",
+      "PREFERRED_VISIT_TIME": "Preferred visit:",
       "EMPTY_TITLE": "No maintenance tickets found",
       "EMPTY_DESCRIPTION": "No tickets match your current filters or visibility scope.",
       "FILTERS": {
         "PROPERTY_ID": "Property ID",
+        "PROPERTY_ID_PLACEHOLDER": "e.g. 50",
         "PROPERTY_ALL": "All Properties",
         "STATUS": "Status",
         "STATUS_ALL": "All Statuses",
@@ -476,9 +484,13 @@
       "ACTIONS": {
         "ASSIGN": "Assign",
         "REASSIGN": "Reassign",
+        "SELECT_STAFF": "Select staff...",
+        "CONFIRM_ASSIGN": "Assign",
+        "CONFIRM_REASSIGN": "Reassign",
         "START": "Start Work",
         "RESOLVE": "Mark Resolved",
-        "VIEW_HISTORY": "View History"
+        "VIEW_HISTORY": "View History",
+        "DISMISS": "Dismiss"
       },
       "ASSIGN_MODAL": {
         "TITLE": "Assign Maintenance Staff",
@@ -498,6 +510,7 @@
       },
       "TOASTS": {
         "ASSIGNED": "Ticket #{{ id }} assigned successfully.",
+        "REASSIGNED": "Ticket #{{ id }} reassigned successfully.",
         "STARTED": "Ticket #{{ id }} is now in progress.",
         "RESOLVED": "Ticket #{{ id }} has been marked as resolved."
       }

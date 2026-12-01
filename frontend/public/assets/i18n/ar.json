@@ -511,7 +511,9 @@
     },
     "PROPERTY_ENTRY": {
       "REPORT_ISSUE": "الإبلاغ عن مشكلة صيانة",
+      "VIEW_TICKETS": "طلبات الصيانة",
       "MODAL_TITLE": "الإبلاغ عن مشكلة صيانة",
+      "TICKETS_MODAL_TITLE": "طلبات الصيانة — العقار #{{ id }}",
       "MODAL_CLOSE": "إغلاق النافذة",
       "TICKET_SUBMITTED": "تم تقديم طلب الصيانة رقم #{{ id }} لهذا العقار.",
       "VIEW_MY_TICKETS": "عرض طلباتي"
@@ -523,12 +525,18 @@
       "SUBTITLE_MANAGER": "راجع طلبات الصيانة لعقاراتك وقم بتصفيتها وتعيين فنيي الصيانة.",
       "SUBTITLE_STAFF": "تابع طلبات الصيانة المُسندة إليك وحدّث حالة التنفيذ.",
       "SUBTITLE_ADMIN": "أشرف على جميع طلبات الصيانة عبر العقارات ونسّق متابعتها.",
+      "PROPERTY_SCOPED_BADGE": "العقار #{{ id }}",
       "NEW_TICKET": "طلب صيانة جديد",
       "LOADING": "جارٍ تحميل طلبات الصيانة...",
+      "NO_STAFF_AVAILABLE": "لا يوجد فنيو صيانة مفعّلون متاحون للتعيين حالياً.",
+      "NO_ALTERNATE_STAFF": "لا يوجد فني صيانة آخر متاح لإعادة التعيين.",
+      "STAFF_LOAD_FAILED": "تعذر تحميل قائمة فنيي الصيانة المتاحين.",
+      "PREFERRED_VISIT_TIME": "وقت الزيارة المفضل:",
       "EMPTY_TITLE": "لا توجد طلبات صيانة",
       "EMPTY_DESCRIPTION": "لا توجد طلبات تطابق عوامل التصفية الحالية أو نطاق صلاحياتك.",
       "FILTERS": {
         "PROPERTY_ID": "رقم العقار",
+        "PROPERTY_ID_PLACEHOLDER": "مثال: 50",
         "PROPERTY_ALL": "كل العقارات",
         "STATUS": "الحالة",
         "STATUS_ALL": "كل الحالات",
@@ -554,9 +562,13 @@
       "ACTIONS": {
         "ASSIGN": "تعيين فني",
         "REASSIGN": "إعادة التعيين",
+        "SELECT_STAFF": "اختر فنياً...",
+        "CONFIRM_ASSIGN": "تعيين",
+        "CONFIRM_REASSIGN": "إعادة تعيين",
         "START": "بدء العمل",
         "RESOLVE": "تم الحل",
-        "VIEW_HISTORY": "سجل التغييرات"
+        "VIEW_HISTORY": "سجل التغييرات",
+        "DISMISS": "إغلاق"
       },
       "ASSIGN_MODAL": {
         "TITLE": "تعيين فني صيانة",
@@ -576,6 +588,7 @@
       },
       "TOASTS": {
         "ASSIGNED": "تم تعيين الطلب رقم #{{ id }} بنجاح.",
+        "REASSIGNED": "تمت إعادة تعيين الطلب رقم #{{ id }} بنجاح.",
         "STARTED": "بدأ العمل على الطلب رقم #{{ id }}.",
         "RESOLVED": "تم تحديد الطلب رقم #{{ id }} كمحلول."
       }

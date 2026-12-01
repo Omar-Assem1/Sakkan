@@ -19,6 +19,7 @@ import { ViewingSlot } from '../../viewings/models/viewing-slot.model';
 import { ViewingSlotService } from '../../viewings/services/viewing-slot.service';
 import { ViewingService } from '../../viewings/services/viewing.service';
 import { MaintenanceTicketResponse } from '../../maintenance/models/maintenance.model';
+import { MaintenanceTicketsComponent } from '../../maintenance/maintenance-tickets/maintenance-tickets.component';
 import { SubmitTicketFormComponent } from '../../maintenance/submit-ticket-form/submit-ticket-form.component';
 import {
   AmenityDto,
@@ -39,10 +40,11 @@ import { PropertyService } from '../services/property.service';
     FormsModule,
     RouterLink,
     TranslocoPipe,
+    MaintenanceTicketsComponent,
     SubmitTicketFormComponent,
   ],
   host: {
-    '(document:keydown.escape)': 'closeMaintenanceModal()',
+    '(document:keydown.escape)': 'closeMaintenanceModals()',
   },
   template: `
     <div class="mx-auto max-w-6xl space-y-6 py-4 text-start">
@@ -291,8 +293,8 @@ import { PropertyService } from '../services/property.service';
           <!-- Left / Start 2 Columns: Overview, Specs, Description, Amenities -->
           <div
             class="space-y-6"
-            [class.lg:col-span-2]="canManageProperty() || canRequestViewing()"
-            [class.lg:col-span-3]="!canManageProperty() && !canRequestViewing()"
+            [class.lg:col-span-2]="canManageProperty() || canRequestViewing() || canViewMaintenanceTickets()"
+            [class.lg:col-span-3]="!canManageProperty() && !canRequestViewing() && !canViewMaintenanceTickets()"
           >
             <!-- Title, Location & Price Card -->
             <section
@@ -476,6 +478,17 @@ import { PropertyService } from '../services/property.service';
                   </a>
                 }
 
+                @if (canViewMaintenanceTickets()) {
+                  <button
+                    type="button"
+                    (click)="openTicketsModal()"
+                    data-testid="detail-view-tickets-btn"
+                    class="mt-3 w-full cursor-pointer rounded-xl border border-slate-300 bg-white py-2.5 ps-4 pe-4 text-sm font-semibold text-slate-800 shadow-2xs transition hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:hover:bg-slate-700"
+                  >
+                    {{ 'MAINTENANCE.PROPERTY_ENTRY.VIEW_TICKETS' | transloco }}
+                  </button>
+                }
+
                 <div class="mt-4 border-t border-slate-100 pt-4 text-center dark:border-slate-800">
                   <a
                     routerLink="/viewings"
@@ -640,6 +653,17 @@ import { PropertyService } from '../services/property.service';
                   </button>
                 }
 
+                @if (canViewMaintenanceTickets()) {
+                  <button
+                    type="button"
+                    (click)="openTicketsModal()"
+                    data-testid="detail-view-tickets-btn"
+                    class="mt-3 w-full cursor-pointer rounded-xl border border-slate-300 bg-white py-2.5 ps-4 pe-4 text-sm font-semibold text-slate-800 shadow-2xs transition hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:hover:bg-slate-700"
+                  >
+                    {{ 'MAINTENANCE.PROPERTY_ENTRY.VIEW_TICKETS' | transloco }}
+                  </button>
+                }
+
 
                 <div class="mt-4 border-t border-slate-100 pt-4 text-center dark:border-slate-800">
                   <a
@@ -649,6 +673,24 @@ import { PropertyService } from '../services/property.service';
                     {{ 'PROPERTY.DETAIL.OPEN_FULL_BOOKING' | transloco }}
                   </a>
                 </div>
+              </div>
+            </aside>
+          } @else if (canViewMaintenanceTickets()) {
+            <aside class="space-y-6 lg:col-span-1" data-testid="admin-maintenance-panel">
+              <div
+                class="rounded-2xl border border-slate-200 bg-white p-6 shadow-2xs dark:border-slate-800 dark:bg-slate-900"
+              >
+                <h2 class="text-lg font-bold text-slate-900 dark:text-slate-100">
+                  {{ 'MAINTENANCE.PROPERTY_ENTRY.VIEW_TICKETS' | transloco }}
+                </h2>
+                <button
+                  type="button"
+                  (click)="openTicketsModal()"
+                  data-testid="detail-view-tickets-btn"
+                  class="mt-4 w-full cursor-pointer rounded-xl bg-emerald-600 py-2.5 ps-4 pe-4 text-sm font-semibold text-white shadow-2xs transition hover:bg-emerald-700 dark:hover:bg-emerald-500"
+                >
+                  {{ 'MAINTENANCE.PROPERTY_ENTRY.VIEW_TICKETS' | transloco }}
+                </button>
               </div>
             </aside>
           }
@@ -691,6 +733,46 @@ import { PropertyService } from '../services/property.service';
                 [embedded]="true"
                 (ticketCreated)="onMaintenanceTicketCreated($event)"
                 (cancelled)="closeMaintenanceModal()"
+              />
+            </div>
+          </div>
+        </div>
+      }
+      @if (ticketsModalOpen() && property(); as prop) {
+        <div
+          data-testid="tickets-modal-backdrop"
+          (click)="onTicketsBackdropClick($event)"
+          class="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4 backdrop-blur-xs"
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="tickets-modal-title"
+            data-testid="tickets-modal-dialog"
+            class="max-h-[90vh] w-full max-w-5xl overflow-y-auto rounded-2xl border border-slate-200 bg-white p-6 text-start shadow-xl dark:border-slate-800 dark:bg-slate-900"
+          >
+            <div class="flex items-center justify-between gap-3 border-b border-slate-200 pb-4 dark:border-slate-800">
+              <h2
+                id="tickets-modal-title"
+                class="text-lg font-bold text-slate-900 dark:text-slate-100"
+              >
+                {{ 'MAINTENANCE.PROPERTY_ENTRY.TICKETS_MODAL_TITLE' | transloco: { id: prop.id } }}
+              </h2>
+              <button
+                type="button"
+                data-testid="tickets-modal-close-btn"
+                [attr.aria-label]="'MAINTENANCE.PROPERTY_ENTRY.MODAL_CLOSE' | transloco"
+                (click)="closeTicketsModal()"
+                class="cursor-pointer rounded-lg ps-2.5 pe-2.5 py-1.5 text-sm font-semibold text-slate-500 transition hover:bg-slate-100 hover:text-slate-800 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-100"
+              >
+                ✕
+              </button>
+            </div>
+            <div class="pt-4">
+              <app-maintenance-tickets
+                [propertyIdInput]="prop.id"
+                [embedded]="true"
+                (requestNewTicket)="switchFromTicketsToSubmitModal()"
               />
             </div>
           </div>
@@ -740,6 +822,7 @@ export class PropertyDetailComponent implements OnInit {
   readonly submittingLead = signal(false);
   readonly leadError = signal(false);
   readonly maintenanceModalOpen = signal(false);
+  readonly ticketsModalOpen = signal(false);
   readonly createdMaintenanceTicket = signal<MaintenanceTicketResponse | null>(null);
 
   readonly isContactUnavailable = computed(() => {
@@ -797,6 +880,14 @@ export class PropertyDetailComponent implements OnInit {
       !this.canManageProperty(),
   );
 
+  readonly canViewMaintenanceTickets = computed(
+    () =>
+      this.tokenStorage.isAuthenticated() &&
+      (this.canManageProperty() ||
+        this.tokenStorage.hasRole('BUYER_TENANT') ||
+        this.tokenStorage.hasRole('ADMIN')),
+  );
+
   openMaintenanceModal(): void {
     this.maintenanceModalOpen.set(true);
   }
@@ -805,9 +896,33 @@ export class PropertyDetailComponent implements OnInit {
     this.maintenanceModalOpen.set(false);
   }
 
+  openTicketsModal(): void {
+    this.ticketsModalOpen.set(true);
+  }
+
+  closeTicketsModal(): void {
+    this.ticketsModalOpen.set(false);
+  }
+
+  closeMaintenanceModals(): void {
+    this.maintenanceModalOpen.set(false);
+    this.ticketsModalOpen.set(false);
+  }
+
+  switchFromTicketsToSubmitModal(): void {
+    this.ticketsModalOpen.set(false);
+    this.maintenanceModalOpen.set(true);
+  }
+
   onMaintenanceBackdropClick(event: MouseEvent): void {
     if (event.target === event.currentTarget) {
       this.closeMaintenanceModal();
+    }
+  }
+
+  onTicketsBackdropClick(event: MouseEvent): void {
+    if (event.target === event.currentTarget) {
+      this.closeTicketsModal();
     }
   }
 

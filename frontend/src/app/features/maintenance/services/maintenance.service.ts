@@ -4,6 +4,7 @@ import { Observable } from 'rxjs';
 import {
   AssignMaintenanceTicketRequest,
   CreateMaintenanceTicketRequest,
+  MaintenanceStaffOptionResponse,
   MaintenanceTicketHistoryResponse,
   MaintenanceTicketQuery,
   MaintenanceTicketResponse,
@@ -71,5 +72,9 @@ export class MaintenanceService {
 
   resolveTicket(id: number): Observable<MaintenanceTicketResponse> {
     return this.http.patch<MaintenanceTicketResponse>(`${this.baseUrl}/${id}/resolve`, {});
+  }
+
+  listAvailableStaff(): Observable<MaintenanceStaffOptionResponse[]> {
+    return this.http.get<MaintenanceStaffOptionResponse[]>('/api/maintenance/staff');
   }
 }

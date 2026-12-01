@@ -39,6 +39,11 @@ export interface AssignMaintenanceTicketRequest {
   staffId: number;
 }
 
+export interface MaintenanceStaffOptionResponse {
+  id: number;
+  username: string;
+}
+
 export interface MaintenanceTicketResponse {
   id: number;
   propertyId: number;

@@ -54,7 +54,11 @@ describe('PropertyDetailComponent', () => {
   let viewingServiceSpy: { requestViewing: ReturnType<typeof vi.fn> };
   let leadServiceSpy: { recordWhatsAppLead: ReturnType<typeof vi.fn> };
   let offerServiceSpy: { createOffer: ReturnType<typeof vi.fn> };
-  let maintenanceServiceSpy: { createTicket: ReturnType<typeof vi.fn> };
+  let maintenanceServiceSpy: {
+    createTicket: ReturnType<typeof vi.fn>;
+    listTickets: ReturnType<typeof vi.fn>;
+    listAvailableStaff: ReturnType<typeof vi.fn>;
+  };
   let tokenStorage: TokenStorageService;
 
   beforeEach(async () => {
@@ -144,6 +148,10 @@ describe('PropertyDetailComponent', () => {
           updatedAt: '2026-12-01T10:00:00Z',
         }),
       ),
+      listTickets: vi.fn().mockReturnValue(
+        of({ content: [], page: 0, size: 10, totalElements: 0, totalPages: 0 }),
+      ),
+      listAvailableStaff: vi.fn().mockReturnValue(of([])),
     };
 
     await TestBed.configureTestingModule({
@@ -155,7 +163,9 @@ describe('PropertyDetailComponent', () => {
               MAINTENANCE: {
                 PROPERTY_ENTRY: {
                   REPORT_ISSUE: 'Report Maintenance Issue',
+                  VIEW_TICKETS: 'Maintenance Tickets',
                   MODAL_TITLE: 'Report Maintenance Issue',
+                  TICKETS_MODAL_TITLE: 'Maintenance Tickets — Property #{{ id }}',
                   MODAL_CLOSE: 'Close modal',
                   TICKET_SUBMITTED: 'Maintenance ticket #{{ id }} has been submitted for this property.',
                   VIEW_MY_TICKETS: 'View My Tickets',
@@ -419,5 +429,58 @@ describe('PropertyDetailComponent', () => {
     expect(banner.textContent).toContain('777');
     const viewLink = fixture.nativeElement.querySelector('[data-testid="detail-maintenance-view-link"]');
     expect(viewLink?.getAttribute('href')).toBe('/maintenance');
+  });
+
+  it('shows Maintenance Tickets modal trigger for managing owner, admin, and tenant (not anonymous or non-managing owner), and switches to Form 15 on tenant requestNewTicket', () => {
+    expect(fixture.nativeElement.querySelector('[data-testid="detail-view-tickets-btn"]')).toBeNull();
+
+    tokenStorage.saveRole('OWNER');
+    tokenStorage.saveToken(createJwt({ sub: '99', roles: ['OWNER'] }));
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('[data-testid="detail-view-tickets-btn"]')).toBeNull();
+
+    tokenStorage.saveRole('OWNER');
+    tokenStorage.saveToken(createJwt({ sub: '10', roles: ['OWNER'] }));
+    fixture.detectChanges();
+    const ownerBtn = fixture.nativeElement.querySelector(
+      '[data-testid="detail-view-tickets-btn"]',
+    ) as HTMLButtonElement;
+    expect(ownerBtn).toBeTruthy();
+
+    ownerBtn.click();
+    fixture.detectChanges();
+    const dialog = fixture.nativeElement.querySelector('[data-testid="tickets-modal-dialog"]');
+    expect(dialog).toBeTruthy();
+    expect(dialog.getAttribute('role')).toBe('dialog');
+    expect(dialog.getAttribute('aria-modal')).toBe('true');
+    expect(maintenanceServiceSpy.listTickets).toHaveBeenCalledWith(
+      expect.objectContaining({ propertyId: 42 }),
+    );
+
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('[data-testid="tickets-modal-dialog"]')).toBeNull();
+
+    tokenStorage.saveRole('ADMIN');
+    tokenStorage.saveToken(createJwt({ sub: '50', roles: ['ADMIN'] }));
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('[data-testid="admin-maintenance-panel"]')).toBeTruthy();
+    expect(fixture.nativeElement.querySelector('[data-testid="detail-view-tickets-btn"]')).toBeTruthy();
+
+    tokenStorage.saveRole('BUYER_TENANT');
+    tokenStorage.saveToken(createJwt({ sub: '25', roles: ['BUYER_TENANT'] }));
+    fixture.detectChanges();
+    (fixture.nativeElement.querySelector('[data-testid="detail-view-tickets-btn"]') as HTMLButtonElement).click();
+    fixture.detectChanges();
+
+    const embeddedNewBtn = fixture.nativeElement.querySelector(
+      '[data-testid="embedded-new-ticket-btn"] button',
+    ) as HTMLButtonElement;
+    expect(embeddedNewBtn).toBeTruthy();
+    embeddedNewBtn.click();
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.querySelector('[data-testid="tickets-modal-dialog"]')).toBeNull();
+    expect(fixture.nativeElement.querySelector('[data-testid="maintenance-modal-dialog"]')).toBeTruthy();
   });
 });
