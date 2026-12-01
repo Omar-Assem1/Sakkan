@@ -3,6 +3,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 import {
   ChangeDetectionStrategy,
   Component,
+  DestroyRef,
   OnInit,
   computed,
   effect,
@@ -10,10 +11,13 @@ import {
   input,
   output,
   signal,
+  untracked,
 } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { TranslocoPipe } from '@jsverse/transloco';
+import { Subscription } from 'rxjs';
 import { ProblemDetail } from '../../../core/api/models/problem-detail.model';
+import { LanguageService } from '../../../core/services/language.service';
 import { TokenStorageService } from '../../../core/services/token-storage.service';
 import { UiButtonComponent } from '../../../shared/components/ui-button/ui-button.component';
 import {
@@ -38,6 +42,9 @@ const PAGE_SIZE = 10;
 
 function parsePositiveInt(raw: unknown): number | null {
   if (raw === null || raw === undefined || raw === '') {
+    return null;
+  }
+  if (typeof raw === 'string' && !/^\d+$/.test(raw.trim())) {
     return null;
   }
   const num = Number(raw);
@@ -181,6 +188,15 @@ function parsePositiveInt(raw: unknown): number | null {
                 [placeholder]="'MAINTENANCE.LIST.FILTERS.PROPERTY_ID_PLACEHOLDER' | transloco"
                 class="mt-1 block w-full rounded-xl border border-slate-300 bg-slate-50/50 ps-3 pe-3 py-2 text-xs text-slate-900 focus:border-emerald-600 focus:bg-white focus:outline-hidden dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
               />
+              @if (propertyIdFilterError()) {
+                <p
+                  role="alert"
+                  data-testid="filter-property-id-error"
+                  class="mt-1 text-xs font-medium text-rose-700 dark:text-rose-300"
+                >
+                  {{ 'MAINTENANCE.LIST.FILTERS.INVALID_PROPERTY_ID' | transloco }}
+                </p>
+              }
             </div>
           }
 
@@ -376,7 +392,7 @@ function parsePositiveInt(raw: unknown): number | null {
                       </span>
                       <span>
                         {{ 'MAINTENANCE.LIST.COLUMNS.CREATED_AT' | transloco }}:
-                        {{ ticket.createdAt | date: 'medium' }}
+                        {{ ticket.createdAt | date: 'medium' : undefined : dateLocale() }}
                       </span>
                       @if (ticket.preferredVisitTime) {
                         <span>
@@ -515,6 +531,8 @@ function parsePositiveInt(raw: unknown): number | null {
 export class MaintenanceTicketsComponent implements OnInit {
   private readonly maintenanceService = inject(MaintenanceService);
   private readonly tokenStorage = inject(TokenStorageService);
+  private readonly languageService = inject(LanguageService);
+  private readonly destroyRef = inject(DestroyRef);
   private readonly route = inject(ActivatedRoute, { optional: true });
 
   readonly propertyIdInput = input<number | null>(null);
@@ -535,6 +553,7 @@ export class MaintenanceTicketsComponent implements OnInit {
   protected readonly busyTicketId = signal<number | null>(null);
 
   protected readonly propertyIdFilter = signal('');
+  protected readonly propertyIdFilterError = signal(false);
   protected readonly statusFilter = signal<TicketStatus | ''>('');
   protected readonly priorityFilter = signal<TicketPriority | ''>('');
   protected readonly categoryFilter = signal<TicketCategory | ''>('');
@@ -586,14 +605,26 @@ export class MaintenanceTicketsComponent implements OnInit {
     return 'MAINTENANCE.LIST.SUBTITLE_TENANT';
   });
 
+  protected readonly dateLocale = computed(() =>
+    this.languageService.currentLang() === 'ar' ? 'ar' : 'en-US',
+  );
+
   private initialized = false;
+  private lastEmbeddedPropertyId: number | null = null;
+  private activeListSub?: Subscription;
 
   constructor() {
+    this.destroyRef.onDestroy(() => this.activeListSub?.unsubscribe());
+
     effect(() => {
       const scopedId = this.lockedPropertyId();
-      if (this.initialized && scopedId !== null) {
-        this.currentPage.set(0);
-        this.loadTickets();
+      if (this.initialized && scopedId !== null && scopedId !== this.lastEmbeddedPropertyId) {
+        this.lastEmbeddedPropertyId = scopedId;
+        // Run state reset and fetch untracked so filter/page signals never become dependencies of this effect.
+        untracked(() => {
+          this.resetEmbeddedState();
+          this.loadTickets();
+        });
       }
     });
   }
@@ -606,6 +637,8 @@ export class MaintenanceTicketsComponent implements OnInit {
       if (queryPropId !== null) {
         this.propertyIdFilter.set(String(queryPropId));
       }
+    } else {
+      this.lastEmbeddedPropertyId = this.lockedPropertyId();
     }
 
     if (this.canAssign()) {
@@ -619,6 +652,11 @@ export class MaintenanceTicketsComponent implements OnInit {
   protected onPropertyIdFilterChange(event: Event): void {
     const value = (event.target as HTMLInputElement).value.trim();
     this.propertyIdFilter.set(value);
+    if (value.length > 0 && parsePositiveInt(value) === null) {
+      this.propertyIdFilterError.set(true);
+      return;
+    }
+    this.propertyIdFilterError.set(false);
     this.currentPage.set(0);
     this.loadTickets();
   }
@@ -656,6 +694,7 @@ export class MaintenanceTicketsComponent implements OnInit {
   protected resetFilters(): void {
     if (!this.embedded()) {
       this.propertyIdFilter.set('');
+      this.propertyIdFilterError.set(false);
     }
     this.statusFilter.set('');
     this.priorityFilter.set('');
@@ -829,14 +868,28 @@ export class MaintenanceTicketsComponent implements OnInit {
     });
   }
 
+  private resetEmbeddedState(): void {
+    this.currentPage.set(0);
+    this.statusFilter.set('');
+    this.priorityFilter.set('');
+    this.categoryFilter.set('');
+    this.sortBy.set('CREATED_AT');
+    this.sortDir.set('DESC');
+    this.selectedStaffByTicket.set({});
+    this.selectedHistoryTicket.set(null);
+    this.dismissToast();
+    this.dismissError();
+  }
+
   private loadTickets(preserveError = false): void {
+    this.activeListSub?.unsubscribe();
     this.loading.set(true);
     if (!preserveError) {
       this.dismissError();
     }
 
     const query = this.buildQuery();
-    this.maintenanceService.listTickets(query).subscribe({
+    this.activeListSub = this.maintenanceService.listTickets(query).subscribe({
       next: (res) => {
         this.loading.set(false);
         this.tickets.set(res.content);

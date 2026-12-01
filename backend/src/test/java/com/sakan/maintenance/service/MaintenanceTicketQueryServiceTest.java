@@ -292,6 +292,90 @@ class MaintenanceTicketQueryServiceTest {
         assertThat(result.totalPages()).isEqualTo(3);
     }
 
+    @Test
+    @DisplayName("listTickets rejects non-positive propertyId (0 and negative) with IllegalArgumentException")
+    void listTickets_nonPositivePropertyId_throwsBadRequest() {
+        assertThatThrownBy(() -> service.listTickets(defaultQuery(0L), ADMIN))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("propertyId");
+        assertThatThrownBy(() -> service.listTickets(defaultQuery(-5L), TENANT_1))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("propertyId");
+
+        verifyNoInteractions(ticketRepository, propertyOwnershipLookup, activeLeaseLookup);
+    }
+
+    @Test
+    @DisplayName("listTickets preserves tenant visibility for multi-role OWNER + BUYER_TENANT and rejects unrelated propertyId")
+    void listTickets_multiRoleOwnerAndTenant_retainsTenantScopeWithoutFalseShortCircuit() {
+        long leasedPropertyId = 50L;
+        long managedPropertyId = 99L;
+        long unrelatedPropertyId = 77L;
+        AuthenticatedUser ownerAndTenant = new AuthenticatedUser(
+                TENANT_1_ID, Set.of(AuthenticatedUser.OWNER, AuthenticatedUser.BUYER_TENANT));
+        MaintenanceTicket tenantTicket = ticket(910L, leasedPropertyId, TENANT_1_ID, TicketStatus.OPEN, null);
+        PageImpl<MaintenanceTicket> tenantPage = new PageImpl<>(List.of(tenantTicket), PageRequest.of(0, 20), 1);
+
+        when(ticketRepository.findAll(ArgumentMatchers.<Specification<MaintenanceTicket>>any(), any(Pageable.class)))
+                .thenReturn(tenantPage);
+
+        // Managing 0 properties must not short-circuit away BUYER_TENANT tickets
+        when(propertyOwnershipLookup.findManagedPropertyIds(TENANT_1_ID)).thenReturn(List.of());
+        PageResponse<MaintenanceTicketResponse> zeroManagedResult = service.listTickets(defaultQuery(null), ownerAndTenant);
+        assertThat(zeroManagedResult.content()).extracting(MaintenanceTicketResponse::id).containsExactly(910L);
+
+        // Managing Property 99 while renting Property 50 still lists tickets and authorizes ?propertyId=50
+        when(propertyOwnershipLookup.findManagedPropertyIds(TENANT_1_ID)).thenReturn(List.of(managedPropertyId));
+        when(propertyOwnershipLookup.findOwnership(leasedPropertyId))
+                .thenReturn(Optional.of(new PropertyParties(OWNER_B_ID, AGENT_B_ID)));
+        when(activeLeaseLookup.findActiveContractId(TENANT_1_ID, leasedPropertyId))
+                .thenReturn(Optional.of(CONTRACT_ID));
+
+        PageResponse<MaintenanceTicketResponse> unfilteredResult = service.listTickets(defaultQuery(null), ownerAndTenant);
+        assertThat(unfilteredResult.content()).hasSize(1);
+
+        PageResponse<MaintenanceTicketResponse> leasedFilterResult =
+                service.listTickets(defaultQuery(leasedPropertyId), ownerAndTenant);
+        assertThat(leasedFilterResult.content()).extracting(MaintenanceTicketResponse::id).containsExactly(910L);
+
+        // Unrelated Property 77 (neither managed nor leased/submitted) must still throw 403
+        when(propertyOwnershipLookup.findOwnership(unrelatedPropertyId))
+                .thenReturn(Optional.of(new PropertyParties(OWNER_B_ID, AGENT_B_ID)));
+        when(activeLeaseLookup.findActiveContractId(TENANT_1_ID, unrelatedPropertyId)).thenReturn(Optional.empty());
+        when(ticketRepository.existsByTenantIdAndPropertyId(TENANT_1_ID, unrelatedPropertyId)).thenReturn(false);
+
+        assertThatThrownBy(() -> service.listTickets(defaultQuery(unrelatedPropertyId), ownerAndTenant))
+                .isInstanceOf(ForbiddenOperationException.class);
+    }
+
+    @Test
+    @DisplayName("listTickets unions managed properties and assigned tickets for multi-role OWNER + MAINTENANCE_STAFF")
+    void listTickets_multiRoleOwnerAndStaff_combinesManagedAndAssignedScopes() {
+        long managedPropertyId = 99L;
+        long assignedPropertyId = 50L;
+        AuthenticatedUser ownerAndStaff = new AuthenticatedUser(
+                STAFF_1_ID, Set.of(AuthenticatedUser.OWNER, "MAINTENANCE_STAFF"));
+        MaintenanceTicket managedTicket = ticket(920L, managedPropertyId, TENANT_1_ID, TicketStatus.OPEN, null);
+        MaintenanceTicket assignedTicket = ticket(921L, assignedPropertyId, TENANT_2_ID, TicketStatus.ASSIGNED, STAFF_1_ID);
+        PageImpl<MaintenanceTicket> combinedPage =
+                new PageImpl<>(List.of(managedTicket, assignedTicket), PageRequest.of(0, 20), 2);
+
+        when(propertyOwnershipLookup.findManagedPropertyIds(STAFF_1_ID)).thenReturn(List.of(managedPropertyId));
+        when(ticketRepository.findAll(ArgumentMatchers.<Specification<MaintenanceTicket>>any(), any(Pageable.class)))
+                .thenReturn(combinedPage);
+
+        PageResponse<MaintenanceTicketResponse> unfiltered = service.listTickets(defaultQuery(null), ownerAndStaff);
+        assertThat(unfiltered.content()).extracting(MaintenanceTicketResponse::id).containsExactly(920L, 921L);
+
+        when(propertyOwnershipLookup.findOwnership(assignedPropertyId))
+                .thenReturn(Optional.of(new PropertyParties(OWNER_B_ID, AGENT_B_ID)));
+        when(ticketRepository.existsByAssignedStaffIdAndPropertyId(STAFF_1_ID, assignedPropertyId)).thenReturn(true);
+
+        PageResponse<MaintenanceTicketResponse> staffFiltered =
+                service.listTickets(defaultQuery(assignedPropertyId), ownerAndStaff);
+        assertThat(staffFiltered.content()).hasSize(2);
+    }
+
     private static MaintenanceTicketQuery defaultQuery(Long propertyId) {
         return new MaintenanceTicketQuery(
                 propertyId, null, null, null, MaintenanceTicketSortBy.CREATED_AT, Sort.Direction.DESC, 0, 20);

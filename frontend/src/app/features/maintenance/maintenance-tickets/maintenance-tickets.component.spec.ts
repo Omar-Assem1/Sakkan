@@ -1,9 +1,14 @@
+import { registerLocaleData } from '@angular/common';
+import localeAr from '@angular/common/locales/ar';
 import { HttpErrorResponse } from '@angular/common/http';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
 import { TranslocoTestingModule } from '@jsverse/transloco';
-import { of, throwError } from 'rxjs';
+import { Subject, of, throwError } from 'rxjs';
+import { LanguageService } from '../../../core/services/language.service';
 import { TokenStorageService, UserRole } from '../../../core/services/token-storage.service';
+
+registerLocaleData(localeAr);
 import {
   MaintenanceStaffOptionResponse,
   MaintenanceTicketHistoryResponse,
@@ -65,6 +70,7 @@ const TEST_TRANSLATIONS = {
         FILTERS: {
           PROPERTY_ID: 'Property ID',
           PROPERTY_ID_PLACEHOLDER: 'e.g. 50',
+          INVALID_PROPERTY_ID: 'Enter a positive whole number.',
           STATUS: 'Status',
           STATUS_ALL: 'All Statuses',
           PRIORITY: 'Priority',
@@ -234,8 +240,8 @@ describe('MaintenanceTicketsComponent — Listing 16', () => {
       imports: [
         MaintenanceTicketsComponent,
         TranslocoTestingModule.forRoot({
-          langs: TEST_TRANSLATIONS,
-          translocoConfig: { availableLangs: ['en'], defaultLang: 'en' },
+          langs: { ...TEST_TRANSLATIONS, ar: TEST_TRANSLATIONS.en },
+          translocoConfig: { availableLangs: ['en', 'ar'], defaultLang: 'en' },
         }),
       ],
       providers: [
@@ -596,6 +602,101 @@ describe('MaintenanceTicketsComponent — Listing 16', () => {
     expect(maintenanceServiceSpy.resolveTicket).toHaveBeenCalledWith(3);
     expect(maintenanceServiceSpy.getTicketHistory).toHaveBeenCalledTimes(2);
     expect(maintenanceServiceSpy.getTicketHistory).toHaveBeenLastCalledWith(3);
+  });
+
+  it('rejects non-positive or decimal propertyId filter inputs (0, -5, 1.5) without firing HTTP requests and clears on valid input', async () => {
+    const { fixture } = await setup({ role: 'ADMIN' });
+    const initialCalls = maintenanceServiceSpy.listTickets.mock.calls.length;
+    const input = fixture.nativeElement.querySelector('[data-testid="filter-property-id"]') as HTMLInputElement;
+
+    for (const bad of ['0', '-5', '1.5']) {
+      input.value = bad;
+      input.dispatchEvent(new Event('change'));
+      fixture.detectChanges();
+
+      const errorEl = fixture.nativeElement.querySelector('[data-testid="filter-property-id-error"]');
+      expect(errorEl, `bad value ${bad}`).toBeTruthy();
+      expect(errorEl.textContent).toContain('Enter a positive whole number.');
+      expect(maintenanceServiceSpy.listTickets).toHaveBeenCalledTimes(initialCalls);
+    }
+
+    input.value = '50';
+    input.dispatchEvent(new Event('change'));
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.querySelector('[data-testid="filter-property-id-error"]')).toBeNull();
+    expect(maintenanceServiceSpy.listTickets).toHaveBeenCalledTimes(initialCalls + 1);
+    expect(maintenanceServiceSpy.listTickets).toHaveBeenLastCalledWith(
+      expect.objectContaining({ propertyId: 50, page: 0 }),
+    );
+  });
+
+  it('resets filters, banners, and open history drawer when embedded propertyIdInput changes in-place', async () => {
+    const { fixture } = await setup({ role: 'OWNER', propertyIdInput: 50, embedded: true });
+
+    setSelect(fixture, '[data-testid="filter-status"]', 'OPEN');
+    setSelect(fixture, '[data-testid="sort-by"]', 'PRIORITY');
+    setSelect(fixture, '[data-testid="assign-select-1"]', '40');
+    (fixture.nativeElement.querySelector('[data-testid="assign-btn-1"] button') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('[data-testid="tickets-toast"]')).toBeTruthy();
+
+    (fixture.nativeElement.querySelector('[data-testid="history-btn-1"] button') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('[data-testid="history-panel-dialog"]')).toBeTruthy();
+
+    fixture.componentRef.setInput('propertyIdInput', 60);
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.querySelector('[data-testid="history-panel-dialog"]')).toBeNull();
+    expect(fixture.nativeElement.querySelector('[data-testid="tickets-toast"]')).toBeNull();
+    expect((fixture.nativeElement.querySelector('[data-testid="filter-status"]') as HTMLSelectElement).value).toBe('');
+    expect((fixture.nativeElement.querySelector('[data-testid="sort-by"]') as HTMLSelectElement).value).toBe(
+      'CREATED_AT',
+    );
+    expect(maintenanceServiceSpy.listTickets).toHaveBeenLastCalledWith({
+      propertyId: 60,
+      sortBy: 'CREATED_AT',
+      sortDir: 'DESC',
+      page: 0,
+      size: 10,
+    });
+  });
+
+  it('cancels the previous in-flight listTickets request when a newer filter change fires', async () => {
+    const { fixture } = await setup({ role: 'ADMIN' });
+    const first$ = new Subject<PageResponse<MaintenanceTicketResponse>>();
+    const second$ = new Subject<PageResponse<MaintenanceTicketResponse>>();
+
+    maintenanceServiceSpy.listTickets.mockReturnValueOnce(first$).mockReturnValueOnce(second$);
+
+    setSelect(fixture, '[data-testid="filter-status"]', 'OPEN');
+    setSelect(fixture, '[data-testid="filter-status"]', 'RESOLVED');
+
+    expect(first$.observed).toBe(false);
+    expect(second$.observed).toBe(true);
+
+    const newerTicket = makeTicket(99, 'RESOLVED', 40);
+    second$.next({ content: [newerTicket], page: 0, size: 10, totalElements: 1, totalPages: 1 });
+    second$.complete();
+    first$.next({ content: [makeTicket(1, 'OPEN', null)], page: 0, size: 10, totalElements: 1, totalPages: 1 });
+    first$.complete();
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.querySelector('[data-testid="ticket-row-99"]')).toBeTruthy();
+    expect(fixture.nativeElement.querySelector('[data-testid="ticket-row-1"]')).toBeNull();
+  });
+
+  it('renders DatePipe cleanly in Arabic locale mode without throwing NG0701', async () => {
+    const { fixture } = await setup({ role: 'BUYER_TENANT' });
+    const languageService = TestBed.inject(LanguageService);
+
+    expect(() => {
+      languageService.setLanguage('ar');
+      fixture.detectChanges();
+    }).not.toThrow();
+
+    expect(fixture.nativeElement.querySelector('[data-testid="ticket-row-1"]')).toBeTruthy();
   });
 
   it('uses strictly logical Tailwind directional classes for RTL compatibility', async () => {

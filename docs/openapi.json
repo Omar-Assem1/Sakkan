@@ -866,6 +866,43 @@
         }
       }
     },
+    "/api/maintenance/staff": {
+      "get": {
+        "tags": ["Maintenance Tickets"],
+        "summary": "List assignable maintenance staff",
+        "description": "Returns enabled MAINTENANCE_STAFF users (id and username only) sorted alphabetically for ticket assignment.",
+        "operationId": "listAvailableStaff",
+        "responses": {
+          "200": {
+            "description": "Enabled maintenance staff list returned",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": { "$ref": "#/components/schemas/MaintenanceStaffOptionResponse" }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required",
+            "content": {
+              "application/problem+json": {
+                "schema": { "$ref": "#/components/schemas/ProblemDetail" }
+              }
+            }
+          },
+          "403": {
+            "description": "Caller must hold OWNER, AGENT, or ADMIN role",
+            "content": {
+              "application/problem+json": {
+                "schema": { "$ref": "#/components/schemas/ProblemDetail" }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/leads": {
       "get": {
         "tags": ["Leads"],
@@ -1202,6 +1239,13 @@
           "size": { "type": "integer" },
           "totalElements": { "type": "integer", "format": "int64" },
           "totalPages": { "type": "integer" }
+        }
+      },
+      "MaintenanceStaffOptionResponse": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "integer", "format": "int64" },
+          "username": { "type": "string" }
         }
       },
       "LeadStatus": {

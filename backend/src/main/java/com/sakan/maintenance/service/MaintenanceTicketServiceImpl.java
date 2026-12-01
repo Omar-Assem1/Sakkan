@@ -171,65 +171,84 @@ public class MaintenanceTicketServiceImpl implements MaintenanceTicketService {
     @Transactional(readOnly = true)
     public PageResponse<MaintenanceTicketResponse> listTickets(
             MaintenanceTicketQuery query, AuthenticatedUser actor) {
+        if (query.propertyId() != null && query.propertyId() < 1) {
+            throw new IllegalArgumentException("propertyId must be a positive integer");
+        }
+
         int page = Math.max(query.page(), 0);
         int size = clampPageSize(query.size());
         MaintenanceTicketSortBy sortBy = query.sortBy() == null ? MaintenanceTicketSortBy.CREATED_AT : query.sortBy();
         Sort.Direction sortDir = query.sortDir() == null ? Sort.Direction.DESC : query.sortDir();
 
-        List<Long> managedPropertyIds = null;
-        Long scopedTenantId = null;
-        Long scopedStaffId = null;
+        boolean isAdmin = actor.hasRole(AuthenticatedUser.ADMIN);
+        List<Specification<MaintenanceTicket>> roleScopes = new ArrayList<>();
 
-        if (actor.hasRole(AuthenticatedUser.ADMIN)) {
-            // Unrestricted across all properties.
-        } else if (actor.canManageListings()) {
-            if (query.propertyId() != null) {
-                if (!isPropertyManager(query.propertyId(), actor.id())) {
-                    throw new ForbiddenOperationException(
-                            "You do not manage property " + query.propertyId());
+        if (!isAdmin) {
+            boolean hasRecognizedRole = false;
+            Long filterPropertyId = query.propertyId();
+
+            // Evaluate every held role independently and union authorized scopes via OR so multi-role users
+            // retain visibility across all of their roles without widening per-property access on unauthorized roles.
+            if (actor.canManageListings()) {
+                hasRecognizedRole = true;
+                if (filterPropertyId != null) {
+                    if (canManageProperty(filterPropertyId, actor.id())) {
+                        roleScopes.add((root, cq, cb) -> cb.equal(root.get("propertyId"), filterPropertyId));
+                    }
+                } else {
+                    List<Long> managedIds = propertyOwnershipLookup.findManagedPropertyIds(actor.id());
+                    if (!managedIds.isEmpty()) {
+                        roleScopes.add((root, cq, cb) -> root.get("propertyId").in(managedIds));
+                    }
                 }
-            } else {
-                managedPropertyIds = propertyOwnershipLookup.findManagedPropertyIds(actor.id());
-                if (managedPropertyIds.isEmpty()) {
-                    return new PageResponse<>(List.of(), page, size, 0, 0);
+            }
+
+            if (actor.hasRole(MAINTENANCE_STAFF_ROLE)) {
+                hasRecognizedRole = true;
+                if (filterPropertyId == null
+                        || ticketRepository.existsByAssignedStaffIdAndPropertyId(actor.id(), filterPropertyId)) {
+                    Long staffId = actor.id();
+                    roleScopes.add((root, cq, cb) -> cb.equal(root.get("assignedStaffId"), staffId));
                 }
             }
-        } else if (actor.hasRole(MAINTENANCE_STAFF_ROLE)) {
-            if (query.propertyId() != null
-                    && !ticketRepository.existsByAssignedStaffIdAndPropertyId(actor.id(), query.propertyId())) {
-                throw new ForbiddenOperationException(
-                        "You have no assigned maintenance tickets on property " + query.propertyId());
+
+            if (actor.hasRole(AuthenticatedUser.BUYER_TENANT)) {
+                hasRecognizedRole = true;
+                if (filterPropertyId == null
+                        || activeLeaseLookup.findActiveContractId(actor.id(), filterPropertyId).isPresent()
+                        || ticketRepository.existsByTenantIdAndPropertyId(actor.id(), filterPropertyId)) {
+                    Long tenantId = actor.id();
+                    roleScopes.add((root, cq, cb) -> cb.equal(root.get("tenantId"), tenantId));
+                }
             }
-            scopedStaffId = actor.id();
-        } else if (actor.hasRole(AuthenticatedUser.BUYER_TENANT)) {
-            if (query.propertyId() != null
-                    && activeLeaseLookup.findActiveContractId(actor.id(), query.propertyId()).isEmpty()
-                    && !ticketRepository.existsByTenantIdAndPropertyId(actor.id(), query.propertyId())) {
-                throw new ForbiddenOperationException(
-                        "You do not have access to maintenance tickets on property " + query.propertyId());
+
+            if (!hasRecognizedRole) {
+                throw new ForbiddenOperationException("You do not have permission to list maintenance tickets");
             }
-            scopedTenantId = actor.id();
-        } else {
-            throw new ForbiddenOperationException("You do not have permission to list maintenance tickets");
+
+            if (filterPropertyId != null && roleScopes.isEmpty()) {
+                throw new ForbiddenOperationException(
+                        "You do not have access to maintenance tickets on property " + filterPropertyId);
+            }
+
+            if (filterPropertyId == null && roleScopes.isEmpty()) {
+                return new PageResponse<>(List.of(), page, size, 0, 0);
+            }
         }
-
-        List<Long> finalManagedPropertyIds = managedPropertyIds;
-        Long finalScopedTenantId = scopedTenantId;
-        Long finalScopedStaffId = scopedStaffId;
 
         Specification<MaintenanceTicket> spec = (root, criteriaQuery, cb) -> {
             List<Predicate> predicates = new ArrayList<>();
 
             if (query.propertyId() != null) {
                 predicates.add(cb.equal(root.get("propertyId"), query.propertyId()));
-            } else if (finalManagedPropertyIds != null) {
-                predicates.add(root.get("propertyId").in(finalManagedPropertyIds));
             }
-            if (finalScopedTenantId != null) {
-                predicates.add(cb.equal(root.get("tenantId"), finalScopedTenantId));
-            }
-            if (finalScopedStaffId != null) {
-                predicates.add(cb.equal(root.get("assignedStaffId"), finalScopedStaffId));
+            if (!isAdmin) {
+                List<Predicate> scopePredicates = roleScopes.stream()
+                        .map(scope -> scope.toPredicate(root, criteriaQuery, cb))
+                        .toList();
+                predicates.add(scopePredicates.size() == 1
+                        ? scopePredicates.getFirst()
+                        : cb.or(scopePredicates.toArray(Predicate[]::new)));
             }
             if (query.status() != null) {
                 predicates.add(cb.equal(root.get("status"), query.status()));
@@ -317,6 +336,11 @@ public class MaintenanceTicketServiceImpl implements MaintenanceTicketService {
         return propertyOwnershipLookup.findOwnership(propertyId)
                 .map(parties -> parties.isOwnerOrAgent(userId))
                 .orElse(false);
+    }
+
+    private boolean canManageProperty(Long propertyId, Long userId) {
+        return isPropertyManager(propertyId, userId)
+                || propertyOwnershipLookup.findManagedPropertyIds(userId).contains(propertyId);
     }
 
     private static int clampPageSize(int size) {
