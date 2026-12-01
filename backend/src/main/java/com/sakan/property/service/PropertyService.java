@@ -184,6 +184,14 @@ public class PropertyService {
                 .map(p -> new PropertyOwnership(p.getOwnerId(), p.getAgentId()));
     }
 
+    @Transactional(readOnly = true)
+    public List<Long> findManagedPropertyIds(Long userId) {
+        if (userId == null) {
+            return List.of();
+        }
+        return repository.findManagedPropertyIds(userId);
+    }
+
     @Transactional(readOnly = true, noRollbackFor = ResourceNotFoundException.class)
     public PropertyResponse getById(Long id, AuthenticatedUser viewer) {
         Property property = findOrThrow(id);

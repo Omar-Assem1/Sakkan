@@ -2,26 +2,43 @@ package com.sakan.maintenance.service;
 
 import java.time.Clock;
 import java.time.Instant;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.function.BiConsumer;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.sakan.common.exception.ForbiddenOperationException;
 import com.sakan.common.exception.InvalidStatusTransitionException;
 import com.sakan.common.exception.ResourceNotFoundException;
+import com.sakan.common.response.PageResponse;
 import com.sakan.common.security.AuthenticatedUser;
 import com.sakan.common.statemachine.StatusTransitionService;
 import com.sakan.maintenance.domain.MaintenanceTicket;
+import com.sakan.maintenance.domain.MaintenanceTicketHistory;
+import com.sakan.maintenance.domain.TicketPriority;
 import com.sakan.maintenance.domain.TicketStatus;
 import com.sakan.maintenance.domain.TicketStatusTransitions;
 import com.sakan.maintenance.dto.AssignMaintenanceTicketRequest;
 import com.sakan.maintenance.dto.CreateMaintenanceTicketRequest;
+import com.sakan.maintenance.dto.MaintenanceTicketHistoryResponse;
+import com.sakan.maintenance.dto.MaintenanceTicketQuery;
 import com.sakan.maintenance.dto.MaintenanceTicketResponse;
+import com.sakan.maintenance.dto.MaintenanceTicketSortBy;
+import com.sakan.maintenance.repository.MaintenanceTicketHistoryRepository;
 import com.sakan.maintenance.repository.MaintenanceTicketRepository;
 import com.sakan.maintenance.service.MaintenanceStaffLookup.StaffCandidate;
+
+import jakarta.persistence.criteria.Expression;
+import jakarta.persistence.criteria.Order;
+import jakarta.persistence.criteria.Predicate;
 
 @Service
 @Transactional
@@ -29,8 +46,12 @@ public class MaintenanceTicketServiceImpl implements MaintenanceTicketService {
 
     private static final Logger log = LoggerFactory.getLogger(MaintenanceTicketServiceImpl.class);
     private static final String ENTITY_TYPE = "MaintenanceTicket";
+    private static final String MAINTENANCE_STAFF_ROLE = "MAINTENANCE_STAFF";
+    private static final int DEFAULT_PAGE_SIZE = 20;
+    private static final int MAX_PAGE_SIZE = 100;
 
     private final MaintenanceTicketRepository ticketRepository;
+    private final MaintenanceTicketHistoryRepository historyRepository;
     private final ActiveLeaseLookup activeLeaseLookup;
     private final PropertyOwnershipLookup propertyOwnershipLookup;
     private final MaintenanceStaffLookup maintenanceStaffLookup;
@@ -39,12 +60,14 @@ public class MaintenanceTicketServiceImpl implements MaintenanceTicketService {
 
     public MaintenanceTicketServiceImpl(
             MaintenanceTicketRepository ticketRepository,
+            MaintenanceTicketHistoryRepository historyRepository,
             ActiveLeaseLookup activeLeaseLookup,
             PropertyOwnershipLookup propertyOwnershipLookup,
             MaintenanceStaffLookup maintenanceStaffLookup,
             StatusTransitionService statusTransitionService,
             Clock clock) {
         this.ticketRepository = ticketRepository;
+        this.historyRepository = historyRepository;
         this.activeLeaseLookup = activeLeaseLookup;
         this.propertyOwnershipLookup = propertyOwnershipLookup;
         this.maintenanceStaffLookup = maintenanceStaffLookup;
@@ -143,6 +166,157 @@ public class MaintenanceTicketServiceImpl implements MaintenanceTicketService {
         return transitionAssignedStaffTicket(ticketId, actor, TicketStatus.RESOLVED, MaintenanceTicket::resolve);
     }
 
+    @Override
+    @Transactional(readOnly = true)
+    public PageResponse<MaintenanceTicketResponse> listTickets(
+            MaintenanceTicketQuery query, AuthenticatedUser actor) {
+        int page = Math.max(query.page(), 0);
+        int size = clampPageSize(query.size());
+        MaintenanceTicketSortBy sortBy = query.sortBy() == null ? MaintenanceTicketSortBy.CREATED_AT : query.sortBy();
+        Sort.Direction sortDir = query.sortDir() == null ? Sort.Direction.DESC : query.sortDir();
+
+        List<Long> managedPropertyIds = null;
+        Long scopedTenantId = null;
+        Long scopedStaffId = null;
+
+        if (actor.hasRole(AuthenticatedUser.ADMIN)) {
+            // Unrestricted across all properties.
+        } else if (actor.canManageListings()) {
+            if (query.propertyId() != null) {
+                if (!isPropertyManager(query.propertyId(), actor.id())) {
+                    throw new ForbiddenOperationException(
+                            "You do not manage property " + query.propertyId());
+                }
+            } else {
+                managedPropertyIds = propertyOwnershipLookup.findManagedPropertyIds(actor.id());
+                if (managedPropertyIds.isEmpty()) {
+                    return new PageResponse<>(List.of(), page, size, 0, 0);
+                }
+            }
+        } else if (actor.hasRole(MAINTENANCE_STAFF_ROLE)) {
+            if (query.propertyId() != null
+                    && !ticketRepository.existsByAssignedStaffIdAndPropertyId(actor.id(), query.propertyId())) {
+                throw new ForbiddenOperationException(
+                        "You have no assigned maintenance tickets on property " + query.propertyId());
+            }
+            scopedStaffId = actor.id();
+        } else if (actor.hasRole(AuthenticatedUser.BUYER_TENANT)) {
+            if (query.propertyId() != null
+                    && activeLeaseLookup.findActiveContractId(actor.id(), query.propertyId()).isEmpty()
+                    && !ticketRepository.existsByTenantIdAndPropertyId(actor.id(), query.propertyId())) {
+                throw new ForbiddenOperationException(
+                        "You do not have access to maintenance tickets on property " + query.propertyId());
+            }
+            scopedTenantId = actor.id();
+        } else {
+            throw new ForbiddenOperationException("You do not have permission to list maintenance tickets");
+        }
+
+        List<Long> finalManagedPropertyIds = managedPropertyIds;
+        Long finalScopedTenantId = scopedTenantId;
+        Long finalScopedStaffId = scopedStaffId;
+
+        Specification<MaintenanceTicket> spec = (root, criteriaQuery, cb) -> {
+            List<Predicate> predicates = new ArrayList<>();
+
+            if (query.propertyId() != null) {
+                predicates.add(cb.equal(root.get("propertyId"), query.propertyId()));
+            } else if (finalManagedPropertyIds != null) {
+                predicates.add(root.get("propertyId").in(finalManagedPropertyIds));
+            }
+            if (finalScopedTenantId != null) {
+                predicates.add(cb.equal(root.get("tenantId"), finalScopedTenantId));
+            }
+            if (finalScopedStaffId != null) {
+                predicates.add(cb.equal(root.get("assignedStaffId"), finalScopedStaffId));
+            }
+            if (query.status() != null) {
+                predicates.add(cb.equal(root.get("status"), query.status()));
+            }
+            if (query.priority() != null) {
+                predicates.add(cb.equal(root.get("priority"), query.priority()));
+            }
+            if (query.category() != null) {
+                predicates.add(cb.equal(root.get("category"), query.category()));
+            }
+
+            // Guard orderBy away from Spring Data's pagination COUNT query so Hibernate/PostgreSQL never fail on ORDER BY.
+            if (criteriaQuery != null
+                    && criteriaQuery.getResultType() != Long.class
+                    && criteriaQuery.getResultType() != long.class) {
+                if (sortBy == MaintenanceTicketSortBy.PRIORITY) {
+                    Expression<Integer> severityRank = cb.<Integer>selectCase()
+                            .when(cb.equal(root.get("priority"), TicketPriority.URGENT), 4)
+                            .when(cb.equal(root.get("priority"), TicketPriority.HIGH), 3)
+                            .when(cb.equal(root.get("priority"), TicketPriority.MEDIUM), 2)
+                            .when(cb.equal(root.get("priority"), TicketPriority.LOW), 1)
+                            .otherwise(0);
+                    Order primary = sortDir == Sort.Direction.ASC ? cb.asc(severityRank) : cb.desc(severityRank);
+                    criteriaQuery.orderBy(primary, cb.desc(root.get("createdAt")), cb.desc(root.get("id")));
+                } else {
+                    Order primary = sortDir == Sort.Direction.ASC
+                            ? cb.asc(root.get("createdAt"))
+                            : cb.desc(root.get("createdAt"));
+                    criteriaQuery.orderBy(primary, cb.desc(root.get("id")));
+                }
+            }
+
+            return cb.and(predicates.toArray(Predicate[]::new));
+        };
+
+        Page<MaintenanceTicket> result = ticketRepository.findAll(spec, PageRequest.of(page, size));
+        return PageResponse.from(result.map(MaintenanceTicketServiceImpl::toResponse));
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public MaintenanceTicketResponse getTicketById(Long ticketId, AuthenticatedUser actor) {
+        MaintenanceTicket ticket = ticketRepository.findById(ticketId)
+                .orElseThrow(() -> new ResourceNotFoundException("Maintenance ticket " + ticketId + " not found"));
+        requireCanView(ticket, actor);
+        return toResponse(ticket);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<MaintenanceTicketHistoryResponse> getTicketHistory(Long ticketId, AuthenticatedUser actor) {
+        MaintenanceTicket ticket = ticketRepository.findById(ticketId)
+                .orElseThrow(() -> new ResourceNotFoundException("Maintenance ticket " + ticketId + " not found"));
+        requireCanView(ticket, actor);
+        return historyRepository.findByTicketIdOrderByOccurredAtDescIdDesc(ticketId).stream()
+                .map(MaintenanceTicketServiceImpl::toHistoryResponse)
+                .toList();
+    }
+
+    private void requireCanView(MaintenanceTicket ticket, AuthenticatedUser actor) {
+        if (actor.hasRole(AuthenticatedUser.ADMIN)) {
+            return;
+        }
+        if (actor.canManageListings() && isPropertyManager(ticket.getPropertyId(), actor.id())) {
+            return;
+        }
+        if (actor.hasRole(MAINTENANCE_STAFF_ROLE) && actor.id().equals(ticket.getAssignedStaffId())) {
+            return;
+        }
+        if (actor.hasRole(AuthenticatedUser.BUYER_TENANT) && actor.id().equals(ticket.getTenantId())) {
+            return;
+        }
+        throw new ForbiddenOperationException("You do not have permission to view this maintenance ticket");
+    }
+
+    private boolean isPropertyManager(Long propertyId, Long userId) {
+        return propertyOwnershipLookup.findOwnership(propertyId)
+                .map(parties -> parties.isOwnerOrAgent(userId))
+                .orElse(false);
+    }
+
+    private static int clampPageSize(int size) {
+        if (size < 1) {
+            return DEFAULT_PAGE_SIZE;
+        }
+        return Math.min(size, MAX_PAGE_SIZE);
+    }
+
     private MaintenanceTicketResponse transitionAssignedStaffTicket(
             Long ticketId,
             AuthenticatedUser actor,
@@ -192,5 +366,16 @@ public class MaintenanceTicketServiceImpl implements MaintenanceTicketService {
                 ticket.getPreferredVisitTime(),
                 ticket.getCreatedAt(),
                 ticket.getUpdatedAt());
+    }
+
+    private static MaintenanceTicketHistoryResponse toHistoryResponse(MaintenanceTicketHistory entry) {
+        return new MaintenanceTicketHistoryResponse(
+                entry.getId(),
+                entry.getTicketId(),
+                entry.getPreviousStatus(),
+                entry.getNewStatus(),
+                entry.getAssignedStaffId(),
+                entry.getChangedBy(),
+                entry.getOccurredAt());
     }
 }

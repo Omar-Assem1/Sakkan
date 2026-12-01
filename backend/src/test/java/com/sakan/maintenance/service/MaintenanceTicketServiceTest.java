@@ -32,6 +32,7 @@ import com.sakan.maintenance.domain.TicketPriority;
 import com.sakan.maintenance.domain.TicketStatus;
 import com.sakan.maintenance.dto.CreateMaintenanceTicketRequest;
 import com.sakan.maintenance.dto.MaintenanceTicketResponse;
+import com.sakan.maintenance.repository.MaintenanceTicketHistoryRepository;
 import com.sakan.maintenance.repository.MaintenanceTicketRepository;
 import com.sakan.support.tags.UnitTest;
 
@@ -52,6 +53,9 @@ class MaintenanceTicketServiceTest {
     private MaintenanceTicketRepository ticketRepository;
 
     @Mock
+    private MaintenanceTicketHistoryRepository historyRepository;
+
+    @Mock
     private ActiveLeaseLookup activeLeaseLookup;
 
     @Mock
@@ -70,6 +74,7 @@ class MaintenanceTicketServiceTest {
         Clock fixedClock = Clock.fixed(FIXED_NOW, ZoneOffset.UTC);
         service = new MaintenanceTicketServiceImpl(
                 ticketRepository,
+                historyRepository,
                 activeLeaseLookup,
                 propertyOwnershipLookup,
                 maintenanceStaffLookup,

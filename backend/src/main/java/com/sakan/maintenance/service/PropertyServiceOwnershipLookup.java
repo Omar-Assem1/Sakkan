@@ -1,5 +1,6 @@
 package com.sakan.maintenance.service;
 
+import java.util.List;
 import java.util.Optional;
 
 import org.springframework.stereotype.Component;
@@ -23,5 +24,13 @@ public class PropertyServiceOwnershipLookup implements PropertyOwnershipLookup {
         }
         return propertyService.findOwnership(propertyId)
                 .map(ownership -> new PropertyParties(ownership.ownerId(), ownership.agentId()));
+    }
+
+    @Override
+    public List<Long> findManagedPropertyIds(Long userId) {
+        if (userId == null) {
+            return List.of();
+        }
+        return propertyService.findManagedPropertyIds(userId);
     }
 }
