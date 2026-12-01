@@ -2,6 +2,7 @@ import { Route } from '@angular/router';
 import { routes } from './app.routes';
 import { VIEWINGS_ROUTES } from './features/viewings/viewings.routes';
 import { ADMIN_ROUTES } from './features/admin/admin.routes';
+import { MAINTENANCE_ROUTES } from './features/maintenance/maintenance.routes';
 
 const PUBLIC_PATHS = ['', 'auth', 'listings', 'error', '**'];
 
@@ -13,8 +14,14 @@ describe('route RBAC configuration (SCRUM-65)', () => {
   const protectedRoutes = routes.filter((r) => !PUBLIC_PATHS.includes(r.path ?? ''));
 
   it('has the expected protected areas', () => {
-    expect(protectedRoutes.map((r) => r.path).sort()).toEqual(['admin', 'leads','offers', 'properties', 'viewings']);
-   
+    expect(protectedRoutes.map((r) => r.path).sort()).toEqual([
+      'admin',
+      'leads',
+      'maintenance',
+      'offers',
+      'properties',
+      'viewings',
+    ]);
   });
 
   it('guards every non-public top-level route with canMatch', () => {
@@ -62,5 +69,19 @@ describe('admin routes (SCRUM-69)', () => {
   it('keeps the top-level admin route behind canMatch', () => {
     const admin = routes.find((r) => r.path === 'admin');
     expect(admin?.canMatch?.length).toBeGreaterThan(0);
+  });
+});
+
+describe('maintenance routes (SCRUM-202)', () => {
+  it('guards /maintenance/new and /maintenance/new/:propertyId with canMatch and never uses canActivate or data.roles', () => {
+    for (const path of ['new', 'new/:propertyId']) {
+      const route = MAINTENANCE_ROUTES.find((r) => r.path === path);
+      expect(route, path).toBeDefined();
+      expect(route?.canMatch?.length, path).toBeGreaterThan(0);
+    }
+    for (const route of MAINTENANCE_ROUTES) {
+      expect(route.canActivate, `maintenance route "${route.path}"`).toBeUndefined();
+      expect(route.data?.['roles'], `maintenance route "${route.path}"`).toBeUndefined();
+    }
   });
 });

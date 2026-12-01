@@ -9,6 +9,7 @@
     "VIEWINGS": "معايناتي",
     "MY_PROPERTIES": "عقاراتي",
     "LEADS": "صندوق العملاء",
+    "MAINTENANCE": "الصيانة",
     "ADMIN": "الإدارة",
     "LOGIN": "تسجيل الدخول",
     "LOGOUT": "تسجيل الخروج",
@@ -443,6 +444,166 @@
     "ERRORS": {
       "LOAD_FAILED": "تعذر تحميل الاستفسارات. يرجى المحاولة مرة أخرى.",
       "UPDATE_FAILED": "تعذر تحديث حالة الاستفسار. يرجى المحاولة مرة أخرى."
+    }
+  },
+  "MAINTENANCE": {
+    "CATEGORIES": {
+      "PLUMBING": "سباكة",
+      "ELECTRICAL": "كهرباء",
+      "HVAC": "تكييف وتبريد",
+      "APPLIANCE": "أجهزة منزلية",
+      "STRUCTURAL": "إنشائي",
+      "PEST_CONTROL": "مكافحة حشرات",
+      "GENERAL": "عام"
+    },
+    "PRIORITIES": {
+      "LOW": "منخفضة",
+      "MEDIUM": "متوسطة",
+      "HIGH": "عالية",
+      "URGENT": "عاجلة"
+    },
+    "STATUSES": {
+      "OPEN": "مفتوح",
+      "ASSIGNED": "مُعيّن",
+      "IN_PROGRESS": "قيد التنفيذ",
+      "RESOLVED": "تم الحل"
+    },
+    "SORT": {
+      "CREATED_AT": "تاريخ الإنشاء",
+      "PRIORITY": "درجة الأولوية",
+      "ASC": "تصاعدي",
+      "DESC": "تنازلي"
+    },
+    "FORM": {
+      "TITLE": "تقديم طلب صيانة",
+      "SUBTITLE": "أبلغ عن مشكلة صيانة في عقار لديك عليه عقد إيجار نشط.",
+      "PROPERTY_BADGE": "العقار #{{ id }}",
+      "PROPERTY_ID_LABEL": "رقم العقار",
+      "PROPERTY_ID_PLACEHOLDER": "أدخل رقم العقار المؤجر",
+      "PROPERTY_ID_HINT": "يلزم وجود عقد إيجار نشط على هذا العقار لتقديم طلب صيانة.",
+      "CATEGORY_LABEL": "الفئة",
+      "CATEGORY_PLACEHOLDER": "اختر فئة المشكلة",
+      "PRIORITY_LABEL": "الأولوية",
+      "TITLE_LABEL": "عنوان المشكلة",
+      "TITLE_PLACEHOLDER": "ملخص مختصر لمشكلة الصيانة",
+      "DESCRIPTION_LABEL": "الوصف",
+      "DESCRIPTION_PLACEHOLDER": "اشرح المشكلة وموقعها وأي تفاصيل مهمة",
+      "PREFERRED_VISIT_TIME_LABEL": "وقت الزيارة المفضل (اختياري)",
+      "PREFERRED_VISIT_TIME_PLACEHOLDER": "مثال: أيام الأسبوع 18:00-20:00",
+      "SUBMIT": "إرسال الطلب",
+      "SUBMITTING": "جارٍ الإرسال...",
+      "CANCEL": "إلغاء",
+      "BACK_TO_TICKETS": "العودة إلى طلبات الصيانة",
+      "SUCCESS": "تم إرسال طلب الصيانة رقم #{{ id }} بنجاح.",
+      "VIEW_TICKETS": "عرض طلبات الصيانة",
+      "DISMISS": "إغلاق",
+      "VALIDATION": {
+        "PROPERTY_ID_REQUIRED": "رقم العقار مطلوب.",
+        "PROPERTY_ID_POSITIVE": "يجب أن يكون رقم العقار عدداً صحيحاً موجباً.",
+        "CATEGORY_REQUIRED": "يرجى اختيار فئة المشكلة.",
+        "PRIORITY_REQUIRED": "يرجى اختيار الأولوية.",
+        "TITLE_REQUIRED": "عنوان المشكلة مطلوب.",
+        "TITLE_MAXLENGTH": "يجب ألا يتجاوز العنوان 150 حرفاً.",
+        "DESCRIPTION_REQUIRED": "وصف المشكلة مطلوب.",
+        "DESCRIPTION_MAXLENGTH": "يجب ألا يتجاوز الوصف 2000 حرف.",
+        "VISIT_TIME_MAXLENGTH": "يجب ألا يتجاوز وقت الزيارة المفضل 200 حرف."
+      }
+    },
+    "PROPERTY_ENTRY": {
+      "REPORT_ISSUE": "الإبلاغ عن مشكلة صيانة",
+      "MODAL_TITLE": "الإبلاغ عن مشكلة صيانة",
+      "MODAL_CLOSE": "إغلاق النافذة",
+      "TICKET_SUBMITTED": "تم تقديم طلب الصيانة رقم #{{ id }} لهذا العقار.",
+      "VIEW_MY_TICKETS": "عرض طلباتي"
+    },
+    "LIST": {
+      "TITLE": "طلبات الصيانة",
+      "PLACEHOLDER": "ستظهر هنا لوحة طلبات الصيانة حسب صلاحياتك.",
+      "SUBTITLE_TENANT": "تابع طلبات الصيانة التي قدمتها واطّلع على تحديثات الحالة.",
+      "SUBTITLE_MANAGER": "راجع طلبات الصيانة لعقاراتك وقم بتصفيتها وتعيين فنيي الصيانة.",
+      "SUBTITLE_STAFF": "تابع طلبات الصيانة المُسندة إليك وحدّث حالة التنفيذ.",
+      "SUBTITLE_ADMIN": "أشرف على جميع طلبات الصيانة عبر العقارات ونسّق متابعتها.",
+      "NEW_TICKET": "طلب صيانة جديد",
+      "LOADING": "جارٍ تحميل طلبات الصيانة...",
+      "EMPTY_TITLE": "لا توجد طلبات صيانة",
+      "EMPTY_DESCRIPTION": "لا توجد طلبات تطابق عوامل التصفية الحالية أو نطاق صلاحياتك.",
+      "FILTERS": {
+        "PROPERTY_ID": "رقم العقار",
+        "PROPERTY_ALL": "كل العقارات",
+        "STATUS": "الحالة",
+        "STATUS_ALL": "كل الحالات",
+        "PRIORITY": "الأولوية",
+        "PRIORITY_ALL": "كل الأولويات",
+        "CATEGORY": "الفئة",
+        "CATEGORY_ALL": "كل الفئات",
+        "SORT_BY": "ترتيب حسب",
+        "SORT_DIR": "الاتجاه",
+        "RESET": "إعادة تعيين الفلاتر"
+      },
+      "COLUMNS": {
+        "ID": "الطلب",
+        "PROPERTY": "العقار",
+        "CATEGORY": "الفئة",
+        "PRIORITY": "الأولوية",
+        "STATUS": "الحالة",
+        "ASSIGNEE": "فني الصيانة",
+        "CREATED_AT": "تاريخ الإنشاء",
+        "ACTIONS": "الإجراءات",
+        "UNASSIGNED": "غير مُعيّن"
+      },
+      "ACTIONS": {
+        "ASSIGN": "تعيين فني",
+        "REASSIGN": "إعادة التعيين",
+        "START": "بدء العمل",
+        "RESOLVE": "تم الحل",
+        "VIEW_HISTORY": "سجل التغييرات"
+      },
+      "ASSIGN_MODAL": {
+        "TITLE": "تعيين فني صيانة",
+        "STAFF_LABEL": "فني الصيانة",
+        "STAFF_ID_LABEL": "معرّف فني الصيانة",
+        "STAFF_ID_PLACEHOLDER": "أدخل رقم حساب فني الصيانة المفعّل",
+        "STAFF_SELECT_PLACEHOLDER": "اختر فني صيانة مفعّل",
+        "STAFF_ID_REQUIRED": "يرجى إدخال رقم معرّف صحيح وموجب لفني الصيانة.",
+        "CONFIRM": "تأكيد التعيين",
+        "CONFIRMING": "جارٍ التعيين...",
+        "CANCEL": "إلغاء"
+      },
+      "PAGINATION": {
+        "PREVIOUS": "السابق",
+        "NEXT": "التالي",
+        "SUMMARY": "صفحة {{ page }} من {{ totalPages }} ({{ total }} طلب)"
+      },
+      "TOASTS": {
+        "ASSIGNED": "تم تعيين الطلب رقم #{{ id }} بنجاح.",
+        "STARTED": "بدأ العمل على الطلب رقم #{{ id }}.",
+        "RESOLVED": "تم تحديد الطلب رقم #{{ id }} كمحلول."
+      }
+    },
+    "HISTORY": {
+      "TITLE": "سجل الحالات",
+      "SUBTITLE": "الخط الزمني للطلب رقم #{{ id }}",
+      "LOADING": "جارٍ تحميل سجل التغييرات...",
+      "EMPTY": "لا توجد تحديثات مسجلة لهذا الطلب بعد.",
+      "INITIAL_STATUS": "تم فتح الطلب",
+      "ASSIGNED_STAFF": "الفني المُعيّن #{{ id }}",
+      "UNASSIGNED": "غير مُعيّن",
+      "CHANGED_BY": "بواسطة {{ actor }}",
+      "OCCURRED_AT": "وقت التسجيل",
+      "CLOSE": "إغلاق سجل الحالات",
+      "TRANSITION": "{{ from }} ← {{ to }}"
+    },
+    "ERRORS": {
+      "NO_ACTIVE_CONTRACT": "تحتاج إلى عقد إيجار نشط على هذا العقار لتقديم طلب صيانة.",
+      "VALIDATION_400": "يرجى التحقق من البيانات المدخلة والمحاولة مرة أخرى.",
+      "UNAUTHORIZED_401": "يرجى تسجيل الدخول للوصول إلى طلبات الصيانة.",
+      "FORBIDDEN_403": "ليس لديك الصلاحية لتنفيذ هذا الإجراء.",
+      "NOT_FOUND_404": "لم يتم العثور على طلب الصيانة أو فني الصيانة المطلوب.",
+      "CONFLICT_409": "لا يمكن تغيير حالة الطلب إلى الحالة المطلوبة.",
+      "LOAD_FAILED": "تعذر تحميل طلبات الصيانة. يرجى المحاولة مرة أخرى.",
+      "HISTORY_LOAD_FAILED": "تعذر تحميل سجل التغييرات. يرجى المحاولة مرة أخرى.",
+      "ACTION_FAILED": "تعذر تحديث طلب الصيانة. يرجى المحاولة مرة أخرى.",
+      "GENERIC": "حدث خطأ أثناء معالجة طلبك. يرجى المحاولة مرة أخرى."
     }
   }
 }

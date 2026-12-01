@@ -37,6 +37,12 @@ export const routes: Routes = [
     loadChildren: () => import('./features/leads/leads.routes').then((m) => m.LEADS_ROUTES),
   },
   {
+    path: 'maintenance',
+    canMatch: [roleGuard('BUYER_TENANT', 'OWNER', 'AGENT', 'MAINTENANCE_STAFF', 'ADMIN')],
+    loadChildren: () =>
+      import('./features/maintenance/maintenance.routes').then((m) => m.MAINTENANCE_ROUTES),
+  },
+  {
     path: 'admin',
     canMatch: [roleGuard('ADMIN')],
     loadChildren: () => import('./features/admin/admin.routes').then((m) => m.ADMIN_ROUTES),

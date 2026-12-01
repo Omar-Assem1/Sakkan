@@ -18,6 +18,8 @@ import { LeadService } from '../../leads/services/lead.service';
 import { ViewingSlot } from '../../viewings/models/viewing-slot.model';
 import { ViewingSlotService } from '../../viewings/services/viewing-slot.service';
 import { ViewingService } from '../../viewings/services/viewing.service';
+import { MaintenanceTicketResponse } from '../../maintenance/models/maintenance.model';
+import { SubmitTicketFormComponent } from '../../maintenance/submit-ticket-form/submit-ticket-form.component';
 import {
   AmenityDto,
   LocationNode,
@@ -31,7 +33,17 @@ import { PropertyService } from '../services/property.service';
   selector: 'app-property-detail',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [CommonModule, DatePipe, FormsModule, RouterLink, TranslocoPipe],
+  imports: [
+    CommonModule,
+    DatePipe,
+    FormsModule,
+    RouterLink,
+    TranslocoPipe,
+    SubmitTicketFormComponent,
+  ],
+  host: {
+    '(document:keydown.escape)': 'closeMaintenanceModal()',
+  },
   template: `
     <div class="mx-auto max-w-6xl space-y-6 py-4 text-start">
       <!-- Top Breadcrumb & Owner Actions -->
@@ -121,6 +133,25 @@ import { PropertyService } from '../services/property.service';
           class="rounded-xl bg-rose-50 p-4 text-sm font-medium text-rose-800 ring-1 ring-rose-200 dark:bg-rose-950/50 dark:text-rose-200 dark:ring-rose-800/80"
         >
           {{ statusErrorKey()! | transloco }}
+        </div>
+      }
+
+      @if (createdMaintenanceTicket(); as createdTicket) {
+        <div
+          role="status"
+          data-testid="detail-maintenance-success"
+          class="flex flex-wrap items-center justify-between gap-3 rounded-xl border-s-4 border-emerald-600 bg-emerald-50 ps-4 pe-4 py-3 text-sm font-medium text-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-200"
+        >
+          <span>
+            {{ 'MAINTENANCE.PROPERTY_ENTRY.TICKET_SUBMITTED' | transloco: { id: createdTicket.id } }}
+          </span>
+          <a
+            routerLink="/maintenance"
+            data-testid="detail-maintenance-view-link"
+            class="font-bold text-emerald-700 underline hover:text-emerald-800 dark:text-emerald-300"
+          >
+            {{ 'MAINTENANCE.PROPERTY_ENTRY.VIEW_MY_TICKETS' | transloco }}
+          </a>
         </div>
       }
 
@@ -598,6 +629,17 @@ import { PropertyService } from '../services/property.service';
                   </p>
                 }
 
+                @if (canReportMaintenance()) {
+                  <button
+                    type="button"
+                    (click)="openMaintenanceModal()"
+                    data-testid="detail-report-maintenance-btn"
+                    class="mt-3 w-full cursor-pointer rounded-xl border border-emerald-600 bg-white py-2.5 ps-4 pe-4 text-sm font-semibold text-emerald-700 shadow-2xs transition hover:bg-emerald-50 dark:border-emerald-500 dark:bg-slate-900 dark:text-emerald-300 dark:hover:bg-emerald-950/50"
+                  >
+                    {{ 'MAINTENANCE.PROPERTY_ENTRY.REPORT_ISSUE' | transloco }}
+                  </button>
+                }
+
 
                 <div class="mt-4 border-t border-slate-100 pt-4 text-center dark:border-slate-800">
                   <a
@@ -610,6 +652,48 @@ import { PropertyService } from '../services/property.service';
               </div>
             </aside>
           }
+        </div>
+      }
+
+      @if (maintenanceModalOpen() && property(); as prop) {
+        <div
+          data-testid="maintenance-modal-backdrop"
+          (click)="onMaintenanceBackdropClick($event)"
+          class="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4 backdrop-blur-xs"
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="maintenance-modal-title"
+            data-testid="maintenance-modal-dialog"
+            class="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-2xl border border-slate-200 bg-white p-6 text-start shadow-xl dark:border-slate-800 dark:bg-slate-900"
+          >
+            <div class="flex items-center justify-between gap-3 border-b border-slate-200 pb-4 dark:border-slate-800">
+              <h2
+                id="maintenance-modal-title"
+                class="text-lg font-bold text-slate-900 dark:text-slate-100"
+              >
+                {{ 'MAINTENANCE.PROPERTY_ENTRY.MODAL_TITLE' | transloco }}
+              </h2>
+              <button
+                type="button"
+                data-testid="maintenance-modal-close-btn"
+                [attr.aria-label]="'MAINTENANCE.PROPERTY_ENTRY.MODAL_CLOSE' | transloco"
+                (click)="closeMaintenanceModal()"
+                class="cursor-pointer rounded-lg ps-2.5 pe-2.5 py-1.5 text-sm font-semibold text-slate-500 transition hover:bg-slate-100 hover:text-slate-800 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-100"
+              >
+                ✕
+              </button>
+            </div>
+            <div class="pt-4">
+              <app-submit-ticket-form
+                [propertyIdInput]="prop.id"
+                [embedded]="true"
+                (ticketCreated)="onMaintenanceTicketCreated($event)"
+                (cancelled)="closeMaintenanceModal()"
+              />
+            </div>
+          </div>
         </div>
       }
     </div>
@@ -655,6 +739,8 @@ export class PropertyDetailComponent implements OnInit {
   readonly offerError = signal<string | null>(null);
   readonly submittingLead = signal(false);
   readonly leadError = signal(false);
+  readonly maintenanceModalOpen = signal(false);
+  readonly createdMaintenanceTicket = signal<MaintenanceTicketResponse | null>(null);
 
   readonly isContactUnavailable = computed(() => {
     const prop = this.property();
@@ -703,6 +789,32 @@ export class PropertyDetailComponent implements OnInit {
   });
 
   readonly canSubmitOffer = computed(() => this.tokenStorage.hasRole('BUYER_TENANT') && !this.canManageProperty());
+
+  readonly canReportMaintenance = computed(
+    () =>
+      this.tokenStorage.isAuthenticated() &&
+      this.tokenStorage.hasRole('BUYER_TENANT') &&
+      !this.canManageProperty(),
+  );
+
+  openMaintenanceModal(): void {
+    this.maintenanceModalOpen.set(true);
+  }
+
+  closeMaintenanceModal(): void {
+    this.maintenanceModalOpen.set(false);
+  }
+
+  onMaintenanceBackdropClick(event: MouseEvent): void {
+    if (event.target === event.currentTarget) {
+      this.closeMaintenanceModal();
+    }
+  }
+
+  onMaintenanceTicketCreated(ticket: MaintenanceTicketResponse): void {
+    this.maintenanceModalOpen.set(false);
+    this.createdMaintenanceTicket.set(ticket);
+  }
 
   submitOffer(): void {
     const prop = this.property();
