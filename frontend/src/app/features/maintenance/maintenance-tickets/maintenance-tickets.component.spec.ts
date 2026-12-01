@@ -6,6 +6,7 @@ import { of, throwError } from 'rxjs';
 import { TokenStorageService, UserRole } from '../../../core/services/token-storage.service';
 import {
   MaintenanceStaffOptionResponse,
+  MaintenanceTicketHistoryResponse,
   MaintenanceTicketResponse,
   PageResponse,
   TicketStatus,
@@ -93,6 +94,7 @@ const TEST_TRANSLATIONS = {
           CONFIRM_REASSIGN: 'Reassign',
           START: 'Start Work',
           RESOLVE: 'Mark Resolved',
+          VIEW_HISTORY: 'View History',
           DISMISS: 'Dismiss',
         },
         PAGINATION: {
@@ -105,6 +107,24 @@ const TEST_TRANSLATIONS = {
           REASSIGNED: 'Ticket #{{ id }} reassigned successfully.',
           STARTED: 'Ticket #{{ id }} is now in progress.',
           RESOLVED: 'Ticket #{{ id }} has been marked as resolved.',
+        },
+      },
+      HISTORY: {
+        TITLE: 'Status History',
+        SUBTITLE: 'Ticket #{{ id }} audit timeline',
+        LOADING: 'Loading ticket history...',
+        EMPTY: 'No status history entries recorded yet.',
+        CREATED: 'Created',
+        REASSIGNED: 'Reassigned',
+        ASSIGNED_STAFF_LABEL: 'Assigned staff',
+        CHANGED_BY_LABEL: 'Changed by',
+        RETRY: 'Retry',
+        CLOSE: 'Close history panel',
+        ARROW: '→',
+        ERRORS: {
+          FORBIDDEN_403: 'You do not have permission to view this ticket history.',
+          NOT_FOUND_404: 'This maintenance ticket was not found.',
+          GENERIC: 'Could not load ticket history.',
         },
       },
       ERRORS: {
@@ -158,6 +178,7 @@ describe('MaintenanceTicketsComponent — Listing 16', () => {
     assignTicket: ReturnType<typeof vi.fn>;
     startTicket: ReturnType<typeof vi.fn>;
     resolveTicket: ReturnType<typeof vi.fn>;
+    getTicketHistory: ReturnType<typeof vi.fn>;
   };
 
   async function setup(options: {
@@ -189,6 +210,19 @@ describe('MaintenanceTicketsComponent — Listing 16', () => {
       ),
       startTicket: vi.fn().mockImplementation((id: number) => of(makeTicket(id, 'IN_PROGRESS', 40))),
       resolveTicket: vi.fn().mockImplementation((id: number) => of(makeTicket(id, 'RESOLVED', 40))),
+      getTicketHistory: vi.fn().mockImplementation((ticketId: number) =>
+        of([
+          {
+            id: ticketId * 10 + 1,
+            ticketId,
+            previousStatus: null,
+            newStatus: 'OPEN',
+            assignedStaffId: null,
+            changedBy: 'user:7',
+            occurredAt: '2026-12-01T10:00:00Z',
+          } satisfies MaintenanceTicketHistoryResponse,
+        ]),
+      ),
     };
 
     const queryParams: Record<string, string> = {};
@@ -455,6 +489,113 @@ describe('MaintenanceTicketsComponent — Listing 16', () => {
 
     expect(fixture.nativeElement.querySelector('[data-testid="tickets-empty"]')).toBeTruthy();
     expect(fixture.nativeElement.querySelector('[data-testid="no-staff-hint"]')).toBeTruthy();
+  });
+
+  it('renders View History button for every role across all statuses and opens/closes the history panel without disturbing the list', async () => {
+    const roles: UserRole[] = ['BUYER_TENANT', 'OWNER', 'AGENT', 'MAINTENANCE_STAFF', 'ADMIN'];
+
+    for (const role of roles) {
+      TestBed.resetTestingModule();
+      const { fixture } = await setup({ role });
+
+      for (const id of [1, 2, 3, 4]) {
+        expect(
+          fixture.nativeElement.querySelector(`[data-testid="history-btn-${id}"] button`),
+          `${role} ticket ${id}`,
+        ).toBeTruthy();
+      }
+
+      const historyBtn = fixture.nativeElement.querySelector(
+        '[data-testid="history-btn-2"] button',
+      ) as HTMLButtonElement;
+      historyBtn.click();
+      fixture.detectChanges();
+
+      expect(maintenanceServiceSpy.getTicketHistory).toHaveBeenCalledWith(2);
+      const panelDialog = fixture.nativeElement.querySelector('[data-testid="history-panel-dialog"]');
+      expect(panelDialog, `${role} history dialog`).toBeTruthy();
+      expect(panelDialog.textContent).toContain('Ticket #2 audit timeline');
+
+      const closeBtn = fixture.nativeElement.querySelector(
+        '[data-testid="history-close-btn"]',
+      ) as HTMLButtonElement;
+      closeBtn.click();
+      fixture.detectChanges();
+
+      expect(fixture.nativeElement.querySelector('[data-testid="history-panel-dialog"]')).toBeNull();
+      expect(fixture.nativeElement.querySelectorAll('[data-testid^="ticket-row-"]').length).toBe(4);
+    }
+  });
+
+  it('refreshes an open history panel automatically after assign, start, and resolve mutations', async () => {
+    // Assign mutation while ticket #1 history panel is open
+    const ownerSetup = await setup({ role: 'OWNER' });
+    (
+      ownerSetup.fixture.nativeElement.querySelector(
+        '[data-testid="history-btn-1"] button',
+      ) as HTMLButtonElement
+    ).click();
+    ownerSetup.fixture.detectChanges();
+    expect(maintenanceServiceSpy.getTicketHistory).toHaveBeenCalledTimes(1);
+    expect(maintenanceServiceSpy.getTicketHistory).toHaveBeenLastCalledWith(1);
+
+    setSelect(ownerSetup.fixture, '[data-testid="assign-select-1"]', '40');
+    (
+      ownerSetup.fixture.nativeElement.querySelector(
+        '[data-testid="assign-btn-1"] button',
+      ) as HTMLButtonElement
+    ).click();
+    ownerSetup.fixture.detectChanges();
+
+    expect(maintenanceServiceSpy.assignTicket).toHaveBeenCalledWith(1, { staffId: 40 });
+    expect(maintenanceServiceSpy.getTicketHistory).toHaveBeenCalledTimes(2);
+    expect(maintenanceServiceSpy.getTicketHistory).toHaveBeenLastCalledWith(1);
+
+    // Start mutation while ticket #2 history panel is open
+    TestBed.resetTestingModule();
+    const staffStartSetup = await setup({ role: 'MAINTENANCE_STAFF' });
+    (
+      staffStartSetup.fixture.nativeElement.querySelector(
+        '[data-testid="history-btn-2"] button',
+      ) as HTMLButtonElement
+    ).click();
+    staffStartSetup.fixture.detectChanges();
+    expect(maintenanceServiceSpy.getTicketHistory).toHaveBeenCalledTimes(1);
+    expect(maintenanceServiceSpy.getTicketHistory).toHaveBeenLastCalledWith(2);
+
+    (
+      staffStartSetup.fixture.nativeElement.querySelector(
+        '[data-testid="start-btn-2"] button',
+      ) as HTMLButtonElement
+    ).click();
+    staffStartSetup.fixture.detectChanges();
+
+    expect(maintenanceServiceSpy.startTicket).toHaveBeenCalledWith(2);
+    expect(maintenanceServiceSpy.getTicketHistory).toHaveBeenCalledTimes(2);
+    expect(maintenanceServiceSpy.getTicketHistory).toHaveBeenLastCalledWith(2);
+
+    // Resolve mutation while ticket #3 history panel is open
+    TestBed.resetTestingModule();
+    const staffResolveSetup = await setup({ role: 'MAINTENANCE_STAFF' });
+    (
+      staffResolveSetup.fixture.nativeElement.querySelector(
+        '[data-testid="history-btn-3"] button',
+      ) as HTMLButtonElement
+    ).click();
+    staffResolveSetup.fixture.detectChanges();
+    expect(maintenanceServiceSpy.getTicketHistory).toHaveBeenCalledTimes(1);
+    expect(maintenanceServiceSpy.getTicketHistory).toHaveBeenLastCalledWith(3);
+
+    (
+      staffResolveSetup.fixture.nativeElement.querySelector(
+        '[data-testid="resolve-btn-3"] button',
+      ) as HTMLButtonElement
+    ).click();
+    staffResolveSetup.fixture.detectChanges();
+
+    expect(maintenanceServiceSpy.resolveTicket).toHaveBeenCalledWith(3);
+    expect(maintenanceServiceSpy.getTicketHistory).toHaveBeenCalledTimes(2);
+    expect(maintenanceServiceSpy.getTicketHistory).toHaveBeenLastCalledWith(3);
   });
 
   it('uses strictly logical Tailwind directional classes for RTL compatibility', async () => {

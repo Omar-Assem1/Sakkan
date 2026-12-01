@@ -520,13 +520,24 @@
       "SUBTITLE": "Ticket #{{ id }} audit timeline",
       "LOADING": "Loading ticket history...",
       "EMPTY": "No status history entries recorded yet.",
+      "CREATED": "Created",
+      "REASSIGNED": "Reassigned",
       "INITIAL_STATUS": "Ticket Opened",
       "ASSIGNED_STAFF": "Assigned staff #{{ id }}",
+      "ASSIGNED_STAFF_LABEL": "Assigned staff",
       "UNASSIGNED": "Unassigned",
       "CHANGED_BY": "Updated by {{ actor }}",
+      "CHANGED_BY_LABEL": "Changed by",
       "OCCURRED_AT": "Recorded at",
+      "RETRY": "Retry",
       "CLOSE": "Close history panel",
-      "TRANSITION": "{{ from }} → {{ to }}"
+      "ARROW": "→",
+      "TRANSITION": "{{ from }} → {{ to }}",
+      "ERRORS": {
+        "FORBIDDEN_403": "You do not have permission to view this ticket's history.",
+        "NOT_FOUND_404": "This maintenance ticket was not found.",
+        "GENERIC": "Could not load ticket history. Please try again."
+      }
     },
     "ERRORS": {
       "NO_ACTIVE_CONTRACT": "You need an active rental contract on this property to submit a maintenance ticket.",

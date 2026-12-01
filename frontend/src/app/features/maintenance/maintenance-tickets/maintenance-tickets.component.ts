@@ -32,6 +32,7 @@ import {
   TicketStatus,
 } from '../models/maintenance.model';
 import { MaintenanceService } from '../services/maintenance.service';
+import { TicketHistoryPanelComponent } from '../ticket-history-panel/ticket-history-panel.component';
 
 const PAGE_SIZE = 10;
 
@@ -46,7 +47,7 @@ function parsePositiveInt(raw: unknown): number | null {
 @Component({
   selector: 'app-maintenance-tickets',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [DatePipe, RouterLink, TranslocoPipe, UiButtonComponent],
+  imports: [DatePipe, RouterLink, TranslocoPipe, UiButtonComponent, TicketHistoryPanelComponent],
   template: `
     <section
       class="text-start"
@@ -448,6 +449,15 @@ function parsePositiveInt(raw: unknown): number | null {
                         {{ 'MAINTENANCE.LIST.ACTIONS.RESOLVE' | transloco }}
                       </app-ui-button>
                     }
+
+                    <app-ui-button
+                      variant="outline"
+                      type="button"
+                      [attr.data-testid]="'history-btn-' + ticket.id"
+                      (clicked)="openHistoryPanel(ticket)"
+                    >
+                      {{ 'MAINTENANCE.LIST.ACTIONS.VIEW_HISTORY' | transloco }}
+                    </app-ui-button>
                   </div>
                 </div>
               </article>
@@ -490,6 +500,15 @@ function parsePositiveInt(raw: unknown): number | null {
           </nav>
         }
       </div>
+
+      @if (selectedHistoryTicket(); as historyTicket) {
+        <app-ticket-history-panel
+          [ticket]="historyTicket"
+          [staffNameById]="staffNameMap()"
+          [refreshVersion]="historyRefreshVersion()"
+          (closed)="closeHistoryPanel()"
+        />
+      }
     </section>
   `,
 })
@@ -527,10 +546,20 @@ export class MaintenanceTicketsComponent implements OnInit {
   protected readonly totalElements = signal(0);
 
   protected readonly selectedStaffByTicket = signal<Record<number, number | null>>({});
+  protected readonly selectedHistoryTicket = signal<MaintenanceTicketResponse | null>(null);
+  protected readonly historyRefreshVersion = signal(0);
   protected readonly toastKey = signal<string | null>(null);
   protected readonly toastTicketId = signal<number | null>(null);
   protected readonly errorKey = signal<string | null>(null);
   protected readonly errorDetail = signal<string | null>(null);
+
+  protected readonly staffNameMap = computed<Record<number, string>>(() => {
+    const map: Record<number, string> = {};
+    for (const staff of this.availableStaff()) {
+      map[staff.id] = staff.username;
+    }
+    return map;
+  });
 
   protected readonly lockedPropertyId = computed(() =>
     this.embedded() ? parsePositiveInt(this.propertyIdInput()) : null,
@@ -655,8 +684,15 @@ export class MaintenanceTicketsComponent implements OnInit {
   }
 
   protected assigneeDisplay(staffId: number): string {
-    const match = this.availableStaff().find((staff) => staff.id === staffId);
-    return match ? match.username : `#${staffId}`;
+    return this.staffNameMap()[staffId] ?? `#${staffId}`;
+  }
+
+  protected openHistoryPanel(ticket: MaintenanceTicketResponse): void {
+    this.selectedHistoryTicket.set(ticket);
+  }
+
+  protected closeHistoryPanel(): void {
+    this.selectedHistoryTicket.set(null);
   }
 
   protected selectedStaffId(ticketId: number): number | null {
@@ -843,6 +879,11 @@ export class MaintenanceTicketsComponent implements OnInit {
 
   private replaceTicket(updated: MaintenanceTicketResponse): void {
     this.tickets.update((list) => list.map((item) => (item.id === updated.id ? updated : item)));
+    // Keep an open history drawer synced and force a history re-fetch for the mutated ticket.
+    if (this.selectedHistoryTicket()?.id === updated.id) {
+      this.selectedHistoryTicket.set(updated);
+      this.historyRefreshVersion.update((version) => version + 1);
+    }
   }
 
   private showToast(key: string, ticketId: number): void {
