@@ -3,6 +3,8 @@ import { provideRouter, Router } from '@angular/router';
 import { TranslocoTestingModule } from '@jsverse/transloco';
 import { of, throwError } from 'rxjs';
 import { MyPropertiesComponent } from './my-properties.component';
+import { TokenStorageService } from '../../../core/services/token-storage.service';
+import { MaintenanceService } from '../../maintenance/services/maintenance.service';
 import { PropertyService } from '../services/property.service';
 import { PageResponse, PropertyResponse } from '../models/property.model';
 
@@ -52,6 +54,13 @@ const TEST_TRANSLATIONS = {
         RENTED: 'Rented',
         SOLD: 'Sold',
         ARCHIVED: 'Archived'
+      }
+    },
+    MAINTENANCE: {
+      PROPERTY_ENTRY: {
+        VIEW_TICKETS: 'Maintenance Tickets',
+        TICKETS_MODAL_TITLE: 'Maintenance Tickets — Property #{{ id }}',
+        MODAL_CLOSE: 'Close modal'
       }
     }
   },
@@ -108,6 +117,10 @@ describe('MyPropertiesComponent — Form 5 (SKN-21)', () => {
     publishProperty: ReturnType<typeof vi.fn>;
     archiveProperty: ReturnType<typeof vi.fn>;
   };
+  let maintenanceServiceSpy: {
+    listTickets: ReturnType<typeof vi.fn>;
+    listAvailableStaff: ReturnType<typeof vi.fn>;
+  };
   let router: Router;
 
   const MOCK_PROPERTIES: PropertyResponse[] = [
@@ -156,10 +169,17 @@ describe('MyPropertiesComponent — Form 5 (SKN-21)', () => {
   };
 
   beforeEach(async () => {
+    localStorage.clear();
     propertyServiceSpy = {
       getMyProperties: vi.fn().mockReturnValue(of(MOCK_PAGE_RESPONSE)),
       publishProperty: vi.fn(),
       archiveProperty: vi.fn()
+    };
+    maintenanceServiceSpy = {
+      listTickets: vi.fn().mockReturnValue(
+        of({ content: [], page: 0, size: 10, totalElements: 0, totalPages: 0 })
+      ),
+      listAvailableStaff: vi.fn().mockReturnValue(of([]))
     };
 
     await TestBed.configureTestingModule({
@@ -173,8 +193,17 @@ describe('MyPropertiesComponent — Form 5 (SKN-21)', () => {
           }
         })
       ],
-      providers: [provideRouter([]), { provide: PropertyService, useValue: propertyServiceSpy }]
+      providers: [
+        provideRouter([]),
+        TokenStorageService,
+        { provide: PropertyService, useValue: propertyServiceSpy },
+        { provide: MaintenanceService, useValue: maintenanceServiceSpy }
+      ]
     }).compileComponents();
+
+    const tokenStorage = TestBed.inject(TokenStorageService);
+    tokenStorage.saveToken('owner-jwt');
+    tokenStorage.saveRole('OWNER');
 
     fixture = TestBed.createComponent(MyPropertiesComponent);
     component = fixture.componentInstance;
@@ -302,5 +331,27 @@ describe('MyPropertiesComponent — Form 5 (SKN-21)', () => {
         /\b(ml-|mr-|pl-|pr-|text-left|text-right|left-|right-|border-l|border-r)\b/
       );
     });
+  });
+
+  it('should open Maintenance Tickets modal scoped to the selected property ID and close on Escape', () => {
+    const maintBtns = fixture.nativeElement.querySelectorAll(
+      '[data-testid="action-maintenance"]'
+    ) as NodeListOf<HTMLButtonElement>;
+    expect(maintBtns.length).toBe(2);
+
+    maintBtns[1].click();
+    fixture.detectChanges();
+
+    const dialog = fixture.nativeElement.querySelector('[data-testid="my-properties-tickets-modal"]');
+    expect(dialog).toBeTruthy();
+    expect(dialog.getAttribute('role')).toBe('dialog');
+    expect(dialog.getAttribute('aria-modal')).toBe('true');
+    expect(maintenanceServiceSpy.listTickets).toHaveBeenCalledWith(
+      expect.objectContaining({ propertyId: 2 })
+    );
+
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('[data-testid="my-properties-tickets-modal"]')).toBeNull();
   });
 });

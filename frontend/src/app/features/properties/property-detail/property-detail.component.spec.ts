@@ -7,6 +7,7 @@ import { TokenStorageService } from '../../../core/services/token-storage.servic
 import { ViewingSlotService } from '../../viewings/services/viewing-slot.service';
 import { ViewingService } from '../../viewings/services/viewing.service';
 import { LeadService } from '../../leads/services/lead.service';
+import { MaintenanceService } from '../../maintenance/services/maintenance.service';
 import { OfferService } from '../../offers/services/offer.service';
 import { PropertyResponse } from '../models/property.model';
 import { PropertyImageService } from '../services/property-image.service';
@@ -53,6 +54,11 @@ describe('PropertyDetailComponent', () => {
   let viewingServiceSpy: { requestViewing: ReturnType<typeof vi.fn> };
   let leadServiceSpy: { recordWhatsAppLead: ReturnType<typeof vi.fn> };
   let offerServiceSpy: { createOffer: ReturnType<typeof vi.fn> };
+  let maintenanceServiceSpy: {
+    createTicket: ReturnType<typeof vi.fn>;
+    listTickets: ReturnType<typeof vi.fn>;
+    listAvailableStaff: ReturnType<typeof vi.fn>;
+  };
   let tokenStorage: TokenStorageService;
 
   beforeEach(async () => {
@@ -124,12 +130,53 @@ describe('PropertyDetailComponent', () => {
     };
     leadServiceSpy = { recordWhatsAppLead: vi.fn().mockReturnValue(new Subject()) };
     offerServiceSpy = { createOffer: vi.fn().mockReturnValue(of({})) };
+    maintenanceServiceSpy = {
+      createTicket: vi.fn().mockReturnValue(
+        of({
+          id: 777,
+          propertyId: 42,
+          contractId: 12,
+          tenantId: 25,
+          assignedStaffId: null,
+          category: 'PLUMBING',
+          priority: 'HIGH',
+          status: 'OPEN',
+          title: 'Pipe leak',
+          description: 'Leaking pipe under sink.',
+          preferredVisitTime: null,
+          createdAt: '2026-12-01T10:00:00Z',
+          updatedAt: '2026-12-01T10:00:00Z',
+        }),
+      ),
+      listTickets: vi.fn().mockReturnValue(
+        of({ content: [], page: 0, size: 10, totalElements: 0, totalPages: 0 }),
+      ),
+      listAvailableStaff: vi.fn().mockReturnValue(of([])),
+    };
 
     await TestBed.configureTestingModule({
       imports: [
         PropertyDetailComponent,
         TranslocoTestingModule.forRoot({
-          langs: { en: {}, ar: {} },
+          langs: {
+            en: {
+              MAINTENANCE: {
+                PROPERTY_ENTRY: {
+                  REPORT_ISSUE: 'Report Maintenance Issue',
+                  VIEW_TICKETS: 'Maintenance Tickets',
+                  MODAL_TITLE: 'Report Maintenance Issue',
+                  TICKETS_MODAL_TITLE: 'Maintenance Tickets — Property #{{ id }}',
+                  MODAL_CLOSE: 'Close modal',
+                  TICKET_SUBMITTED: 'Maintenance ticket #{{ id }} has been submitted for this property.',
+                  VIEW_MY_TICKETS: 'View My Tickets',
+                },
+                FORM: {
+                  PROPERTY_BADGE: 'Property #{{ id }}',
+                },
+              },
+            },
+            ar: {},
+          },
           translocoConfig: { availableLangs: ['en', 'ar'], defaultLang: 'en' },
         }),
       ],
@@ -143,6 +190,7 @@ describe('PropertyDetailComponent', () => {
         { provide: ViewingService, useValue: viewingServiceSpy },
         { provide: LeadService, useValue: leadServiceSpy },
         { provide: OfferService, useValue: offerServiceSpy },
+        { provide: MaintenanceService, useValue: maintenanceServiceSpy },
         {
           provide: ActivatedRoute,
           useValue: {
@@ -328,5 +376,111 @@ describe('PropertyDetailComponent', () => {
         /\b(ml-|mr-|pl-|pr-|text-left|text-right|left-|right-|border-l|border-r)/,
       );
     });
+  });
+
+  it('shows Report Maintenance Issue trigger only for authenticated BUYER_TENANT, opens modal, closes on Escape, and displays success banner on submit', () => {
+    expect(fixture.nativeElement.querySelector('[data-testid="detail-report-maintenance-btn"]')).toBeNull();
+
+    tokenStorage.saveRole('BUYER_TENANT');
+    tokenStorage.saveToken(createJwt({ sub: '25', roles: ['BUYER_TENANT'] }));
+    fixture.detectChanges();
+
+    const triggerBtn = fixture.nativeElement.querySelector(
+      '[data-testid="detail-report-maintenance-btn"]',
+    ) as HTMLButtonElement;
+    expect(triggerBtn).toBeTruthy();
+
+    triggerBtn.click();
+    fixture.detectChanges();
+
+    const dialog = fixture.nativeElement.querySelector('[data-testid="maintenance-modal-dialog"]');
+    expect(dialog).toBeTruthy();
+    expect(dialog.getAttribute('role')).toBe('dialog');
+    expect(dialog.getAttribute('aria-modal')).toBe('true');
+    expect(fixture.nativeElement.querySelector('[data-testid="locked-property-badge"]')?.textContent).toContain('42');
+
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('[data-testid="maintenance-modal-dialog"]')).toBeNull();
+
+    triggerBtn.click();
+    fixture.detectChanges();
+
+    component.onMaintenanceTicketCreated({
+      id: 777,
+      propertyId: 42,
+      contractId: 12,
+      tenantId: 25,
+      assignedStaffId: null,
+      category: 'PLUMBING',
+      priority: 'HIGH',
+      status: 'OPEN',
+      title: 'Pipe leak',
+      description: 'Leaking pipe under sink.',
+      preferredVisitTime: null,
+      createdAt: '2026-12-01T10:00:00Z',
+      updatedAt: '2026-12-01T10:00:00Z',
+    });
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.querySelector('[data-testid="maintenance-modal-dialog"]')).toBeNull();
+    const banner = fixture.nativeElement.querySelector('[data-testid="detail-maintenance-success"]');
+    expect(banner).toBeTruthy();
+    expect(banner.textContent).toContain('777');
+    const viewLink = fixture.nativeElement.querySelector('[data-testid="detail-maintenance-view-link"]');
+    expect(viewLink?.getAttribute('href')).toBe('/maintenance');
+  });
+
+  it('shows Maintenance Tickets modal trigger for managing owner, admin, and tenant (not anonymous or non-managing owner), and switches to Form 15 on tenant requestNewTicket', () => {
+    expect(fixture.nativeElement.querySelector('[data-testid="detail-view-tickets-btn"]')).toBeNull();
+
+    tokenStorage.saveRole('OWNER');
+    tokenStorage.saveToken(createJwt({ sub: '99', roles: ['OWNER'] }));
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('[data-testid="detail-view-tickets-btn"]')).toBeNull();
+
+    tokenStorage.saveRole('OWNER');
+    tokenStorage.saveToken(createJwt({ sub: '10', roles: ['OWNER'] }));
+    fixture.detectChanges();
+    const ownerBtn = fixture.nativeElement.querySelector(
+      '[data-testid="detail-view-tickets-btn"]',
+    ) as HTMLButtonElement;
+    expect(ownerBtn).toBeTruthy();
+
+    ownerBtn.click();
+    fixture.detectChanges();
+    const dialog = fixture.nativeElement.querySelector('[data-testid="tickets-modal-dialog"]');
+    expect(dialog).toBeTruthy();
+    expect(dialog.getAttribute('role')).toBe('dialog');
+    expect(dialog.getAttribute('aria-modal')).toBe('true');
+    expect(maintenanceServiceSpy.listTickets).toHaveBeenCalledWith(
+      expect.objectContaining({ propertyId: 42 }),
+    );
+
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('[data-testid="tickets-modal-dialog"]')).toBeNull();
+
+    tokenStorage.saveRole('ADMIN');
+    tokenStorage.saveToken(createJwt({ sub: '50', roles: ['ADMIN'] }));
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('[data-testid="admin-maintenance-panel"]')).toBeTruthy();
+    expect(fixture.nativeElement.querySelector('[data-testid="detail-view-tickets-btn"]')).toBeTruthy();
+
+    tokenStorage.saveRole('BUYER_TENANT');
+    tokenStorage.saveToken(createJwt({ sub: '25', roles: ['BUYER_TENANT'] }));
+    fixture.detectChanges();
+    (fixture.nativeElement.querySelector('[data-testid="detail-view-tickets-btn"]') as HTMLButtonElement).click();
+    fixture.detectChanges();
+
+    const embeddedNewBtn = fixture.nativeElement.querySelector(
+      '[data-testid="embedded-new-ticket-btn"] button',
+    ) as HTMLButtonElement;
+    expect(embeddedNewBtn).toBeTruthy();
+    embeddedNewBtn.click();
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.querySelector('[data-testid="tickets-modal-dialog"]')).toBeNull();
+    expect(fixture.nativeElement.querySelector('[data-testid="maintenance-modal-dialog"]')).toBeTruthy();
   });
 });

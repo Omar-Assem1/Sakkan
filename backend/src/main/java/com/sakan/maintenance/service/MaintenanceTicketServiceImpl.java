@@ -28,6 +28,7 @@ import com.sakan.maintenance.domain.TicketStatus;
 import com.sakan.maintenance.domain.TicketStatusTransitions;
 import com.sakan.maintenance.dto.AssignMaintenanceTicketRequest;
 import com.sakan.maintenance.dto.CreateMaintenanceTicketRequest;
+import com.sakan.maintenance.dto.MaintenanceStaffOptionResponse;
 import com.sakan.maintenance.dto.MaintenanceTicketHistoryResponse;
 import com.sakan.maintenance.dto.MaintenanceTicketQuery;
 import com.sakan.maintenance.dto.MaintenanceTicketResponse;
@@ -285,6 +286,14 @@ public class MaintenanceTicketServiceImpl implements MaintenanceTicketService {
         requireCanView(ticket, actor);
         return historyRepository.findByTicketIdOrderByOccurredAtDescIdDesc(ticketId).stream()
                 .map(MaintenanceTicketServiceImpl::toHistoryResponse)
+                .toList();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<MaintenanceStaffOptionResponse> listAvailableStaff() {
+        return maintenanceStaffLookup.findEnabledMaintenanceStaff().stream()
+                .map(option -> new MaintenanceStaffOptionResponse(option.id(), option.username()))
                 .toList();
     }
 

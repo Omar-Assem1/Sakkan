@@ -26,9 +26,10 @@ public interface UserRepository extends JpaRepository<User, Long> {
 
     boolean existsByEmailIgnoreCase(String email);
 
+    // Cast :q to string so PostgreSQL never infers bytea when q is null inside lower(concat(...)).
     @Query("select distinct u from User u left join u.roles r where "
-            + "(:q is null or lower(u.username) like lower(concat('%', :q, '%')) escape '!' "
-            + "or lower(u.email) like lower(concat('%', :q, '%')) escape '!') and "
+            + "(cast(:q as string) is null or lower(u.username) like lower(concat('%', cast(:q as string), '%')) escape '!' "
+            + "or lower(u.email) like lower(concat('%', cast(:q as string), '%')) escape '!') and "
             + "(:role is null or r.name = :role) and (:enabled is null or u.enabled = :enabled)")
     Page<User> search(@Param("q") String q, @Param("role") RoleName role,
                       @Param("enabled") Boolean enabled, Pageable pageable);

@@ -9,6 +9,7 @@
     "VIEWINGS": "My Viewings",
     "MY_PROPERTIES": "My Properties",
     "LEADS": "Leads Inbox",
+    "MAINTENANCE": "Maintenance",
     "ADMIN": "Admin",
     "LOGIN": "Sign In",
     "LOGOUT": "Sign Out",
@@ -365,6 +366,190 @@
     "ERRORS": {
       "LOAD_FAILED": "Could not load leads. Please try again.",
       "UPDATE_FAILED": "Could not update lead status. Please try again."
+    }
+  },
+  "MAINTENANCE": {
+    "CATEGORIES": {
+      "PLUMBING": "Plumbing",
+      "ELECTRICAL": "Electrical",
+      "HVAC": "HVAC",
+      "APPLIANCE": "Appliance",
+      "STRUCTURAL": "Structural",
+      "PEST_CONTROL": "Pest Control",
+      "GENERAL": "General"
+    },
+    "PRIORITIES": {
+      "LOW": "Low",
+      "MEDIUM": "Medium",
+      "HIGH": "High",
+      "URGENT": "Urgent"
+    },
+    "STATUSES": {
+      "OPEN": "Open",
+      "ASSIGNED": "Assigned",
+      "IN_PROGRESS": "In Progress",
+      "RESOLVED": "Resolved"
+    },
+    "SORT": {
+      "CREATED_AT": "Created Date",
+      "PRIORITY": "Priority Severity",
+      "ASC": "Ascending",
+      "DESC": "Descending"
+    },
+    "FORM": {
+      "TITLE": "Submit Maintenance Request",
+      "SUBTITLE": "Report a maintenance issue for a property under your active lease.",
+      "PROPERTY_BADGE": "Property #{{ id }}",
+      "PROPERTY_ID_LABEL": "Property ID",
+      "PROPERTY_ID_PLACEHOLDER": "Enter your leased property ID",
+      "PROPERTY_ID_HINT": "An active rental contract on this property is required to submit a ticket.",
+      "CATEGORY_LABEL": "Category",
+      "CATEGORY_PLACEHOLDER": "Select a category",
+      "PRIORITY_LABEL": "Priority",
+      "TITLE_LABEL": "Issue Title",
+      "TITLE_PLACEHOLDER": "Brief summary of the issue",
+      "DESCRIPTION_LABEL": "Description",
+      "DESCRIPTION_PLACEHOLDER": "Describe the issue, affected area, and any urgent details",
+      "PREFERRED_VISIT_TIME_LABEL": "Preferred Visit Time (optional)",
+      "PREFERRED_VISIT_TIME_PLACEHOLDER": "e.g., Weekdays 18:00-20:00",
+      "SUBMIT": "Submit Ticket",
+      "SUBMITTING": "Submitting...",
+      "CANCEL": "Cancel",
+      "BACK_TO_TICKETS": "Back to Maintenance Tickets",
+      "SUCCESS": "Maintenance ticket #{{ id }} has been submitted.",
+      "VIEW_TICKETS": "View Maintenance Tickets",
+      "DISMISS": "Dismiss",
+      "VALIDATION": {
+        "PROPERTY_ID_REQUIRED": "Property ID is required.",
+        "PROPERTY_ID_POSITIVE": "Property ID must be a positive whole number.",
+        "CATEGORY_REQUIRED": "Please select a category.",
+        "PRIORITY_REQUIRED": "Please select a priority.",
+        "TITLE_REQUIRED": "Issue title is required.",
+        "TITLE_MAXLENGTH": "Issue title cannot exceed 150 characters.",
+        "DESCRIPTION_REQUIRED": "Description is required.",
+        "DESCRIPTION_MAXLENGTH": "Description cannot exceed 2000 characters.",
+        "VISIT_TIME_MAXLENGTH": "Preferred visit time cannot exceed 200 characters."
+      }
+    },
+    "PROPERTY_ENTRY": {
+      "REPORT_ISSUE": "Report Maintenance Issue",
+      "VIEW_TICKETS": "Maintenance Tickets",
+      "MODAL_TITLE": "Report Maintenance Issue",
+      "TICKETS_MODAL_TITLE": "Maintenance Tickets — Property #{{ id }}",
+      "MODAL_CLOSE": "Close modal",
+      "TICKET_SUBMITTED": "Maintenance ticket #{{ id }} has been submitted for this property.",
+      "VIEW_MY_TICKETS": "View My Tickets"
+    },
+    "LIST": {
+      "TITLE": "Maintenance Tickets",
+      "PLACEHOLDER": "Your role-scoped maintenance tickets dashboard will appear here.",
+      "SUBTITLE_TENANT": "Track maintenance requests you have submitted and review status updates.",
+      "SUBTITLE_MANAGER": "Review, filter, and assign maintenance tickets across your managed properties.",
+      "SUBTITLE_STAFF": "Work through maintenance tickets assigned to you and update progress.",
+      "SUBTITLE_ADMIN": "Oversee and coordinate maintenance tickets across all properties.",
+      "PROPERTY_SCOPED_BADGE": "Property #{{ id }}",
+      "NEW_TICKET": "New Maintenance Ticket",
+      "LOADING": "Loading maintenance tickets...",
+      "NO_STAFF_AVAILABLE": "No enabled maintenance staff available for assignment.",
+      "NO_ALTERNATE_STAFF": "No other enabled maintenance staff available for reassignment.",
+      "STAFF_LOAD_FAILED": "Could not load assignable maintenance staff list.",
+      "PREFERRED_VISIT_TIME": "Preferred visit:",
+      "EMPTY_TITLE": "No maintenance tickets found",
+      "EMPTY_DESCRIPTION": "No tickets match your current filters or visibility scope.",
+      "FILTERS": {
+        "PROPERTY_ID": "Property ID",
+        "PROPERTY_ID_PLACEHOLDER": "e.g. 50",
+        "PROPERTY_ALL": "All Properties",
+        "STATUS": "Status",
+        "STATUS_ALL": "All Statuses",
+        "PRIORITY": "Priority",
+        "PRIORITY_ALL": "All Priorities",
+        "CATEGORY": "Category",
+        "CATEGORY_ALL": "All Categories",
+        "SORT_BY": "Sort By",
+        "SORT_DIR": "Direction",
+        "RESET": "Reset Filters"
+      },
+      "COLUMNS": {
+        "ID": "Ticket",
+        "PROPERTY": "Property",
+        "CATEGORY": "Category",
+        "PRIORITY": "Priority",
+        "STATUS": "Status",
+        "ASSIGNEE": "Assigned Staff",
+        "CREATED_AT": "Created",
+        "ACTIONS": "Actions",
+        "UNASSIGNED": "Unassigned"
+      },
+      "ACTIONS": {
+        "ASSIGN": "Assign",
+        "REASSIGN": "Reassign",
+        "SELECT_STAFF": "Select staff...",
+        "CONFIRM_ASSIGN": "Assign",
+        "CONFIRM_REASSIGN": "Reassign",
+        "START": "Start Work",
+        "RESOLVE": "Mark Resolved",
+        "VIEW_HISTORY": "View History",
+        "DISMISS": "Dismiss"
+      },
+      "ASSIGN_MODAL": {
+        "TITLE": "Assign Maintenance Staff",
+        "STAFF_LABEL": "Maintenance Staff",
+        "STAFF_ID_LABEL": "Staff User ID",
+        "STAFF_ID_PLACEHOLDER": "Enter enabled maintenance staff ID",
+        "STAFF_SELECT_PLACEHOLDER": "Select an enabled maintenance staff member",
+        "STAFF_ID_REQUIRED": "Please enter a valid positive staff user ID.",
+        "CONFIRM": "Confirm Assignment",
+        "CONFIRMING": "Assigning...",
+        "CANCEL": "Cancel"
+      },
+      "PAGINATION": {
+        "PREVIOUS": "Previous",
+        "NEXT": "Next",
+        "SUMMARY": "Page {{ page }} of {{ totalPages }} ({{ total }} tickets)"
+      },
+      "TOASTS": {
+        "ASSIGNED": "Ticket #{{ id }} assigned successfully.",
+        "REASSIGNED": "Ticket #{{ id }} reassigned successfully.",
+        "STARTED": "Ticket #{{ id }} is now in progress.",
+        "RESOLVED": "Ticket #{{ id }} has been marked as resolved."
+      }
+    },
+    "HISTORY": {
+      "TITLE": "Status History",
+      "SUBTITLE": "Ticket #{{ id }} audit timeline",
+      "LOADING": "Loading ticket history...",
+      "EMPTY": "No status history entries recorded yet.",
+      "CREATED": "Created",
+      "REASSIGNED": "Reassigned",
+      "INITIAL_STATUS": "Ticket Opened",
+      "ASSIGNED_STAFF": "Assigned staff #{{ id }}",
+      "ASSIGNED_STAFF_LABEL": "Assigned staff",
+      "UNASSIGNED": "Unassigned",
+      "CHANGED_BY": "Updated by {{ actor }}",
+      "CHANGED_BY_LABEL": "Changed by",
+      "OCCURRED_AT": "Recorded at",
+      "RETRY": "Retry",
+      "CLOSE": "Close history panel",
+      "ARROW": "→",
+      "TRANSITION": "{{ from }} → {{ to }}",
+      "ERRORS": {
+        "FORBIDDEN_403": "You do not have permission to view this ticket's history.",
+        "NOT_FOUND_404": "This maintenance ticket was not found.",
+        "GENERIC": "Could not load ticket history. Please try again."
+      }
+    },
+    "ERRORS": {
+      "NO_ACTIVE_CONTRACT": "You need an active rental contract on this property to submit a maintenance ticket.",
+      "VALIDATION_400": "Please check the submitted details and try again.",
+      "UNAUTHORIZED_401": "Please sign in to access maintenance tickets.",
+      "FORBIDDEN_403": "You do not have permission to perform this action.",
+      "NOT_FOUND_404": "The requested maintenance ticket or staff member was not found.",
+      "CONFLICT_409": "This ticket status cannot be changed as requested.",
+      "LOAD_FAILED": "Could not load maintenance tickets. Please try again.",
+      "HISTORY_LOAD_FAILED": "Could not load ticket history. Please try again.",
+      "ACTION_FAILED": "Could not update the maintenance ticket. Please try again.",
+      "GENERIC": "Something went wrong while processing your request. Please try again."
     }
   }
 }
