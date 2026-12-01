@@ -435,8 +435,8 @@ class MaintenanceTicketHistoryAndVisibilityIT extends AbstractIntegrationTest {
     }
 
     @ParameterizedTest(name = "invalid query param {0}={1} returns 400 ProblemDetail")
-    @CsvSource({"status,INVALID", "sortBy,INVALID"})
-    @DisplayName("GET /tickets rejects invalid enum query parameters with 400 ProblemDetail")
+    @CsvSource({"status,INVALID", "sortBy,INVALID", "propertyId,0", "propertyId,-5"})
+    @DisplayName("GET /tickets rejects invalid enum or non-positive propertyId query parameters with 400 ProblemDetail")
     void listTickets_invalidEnumQueryParam_returns400ProblemDetail(String param, String value) throws Exception {
         mvc.perform(get(TICKETS_BASE)
                         .param(param, value)
@@ -445,6 +445,49 @@ class MaintenanceTicketHistoryAndVisibilityIT extends AbstractIntegrationTest {
                 .andExpect(status().isBadRequest())
                 .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
                 .andExpect(jsonPath("$.status").value(400));
+    }
+
+    @Test
+    @RegressionTest
+    @DisplayName("Multi-role OWNER + BUYER_TENANT sees managed property tickets and own tenant tickets without leaking co-tenant tickets")
+    void multiRoleOwnerAndTenant_unionsAuthorizedScopesWithoutCrossTenantLeak() throws Exception {
+        Instant now = Instant.now();
+        Contract ownerATenantLeaseOnB = saveActiveContract(9304L, propertyB.getId(), ownerB.getId(), ownerA.getId());
+        Property propertyC = saveRentedProperty(ownerB.getId(), agentB.getId(), "Heliopolis Flat C");
+
+        MaintenanceTicket managedOnA = saveTicket(
+                propertyA.getId(), contractA1.getId(), tenant1.getId(),
+                TicketCategory.PLUMBING, TicketPriority.HIGH, TicketStatus.OPEN, null, now.minusSeconds(20));
+        MaintenanceTicket ownTenantTicketOnB = saveTicket(
+                propertyB.getId(), ownerATenantLeaseOnB.getId(), ownerA.getId(),
+                TicketCategory.HVAC, TicketPriority.MEDIUM, TicketStatus.OPEN, null, now.minusSeconds(10));
+        // Another tenant's ticket on Property B (which ownerA rents as a tenant, NOT manages as an owner)
+        saveTicket(
+                propertyB.getId(), contractB2.getId(), tenant2.getId(),
+                TicketCategory.ELECTRICAL, TicketPriority.URGENT, TicketStatus.OPEN, null, now);
+
+        // Unfiltered GET /tickets returns managed Property A ticket + own tenant ticket on Property B (excluding tenant2's ticket on B)
+        mvc.perform(get(TICKETS_BASE)
+                        .with(user(String.valueOf(ownerA.getId())).roles("OWNER", "BUYER_TENANT")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content", hasSize(2)))
+                .andExpect(jsonPath("$.content[*].id", containsInAnyOrder(
+                        managedOnA.getId().intValue(), ownTenantTicketOnB.getId().intValue())));
+
+        // Filtering ?propertyId=propertyB returns ONLY ownerA's own tenant ticket on Property B
+        mvc.perform(get(TICKETS_BASE)
+                        .param("propertyId", String.valueOf(propertyB.getId()))
+                        .with(user(String.valueOf(ownerA.getId())).roles("OWNER", "BUYER_TENANT")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content", hasSize(1)))
+                .andExpect(jsonPath("$.content[0].id").value(ownTenantTicketOnB.getId()));
+
+        // Unrelated Property C returns 403
+        mvc.perform(get(TICKETS_BASE)
+                        .param("propertyId", String.valueOf(propertyC.getId()))
+                        .with(user(String.valueOf(ownerA.getId())).roles("OWNER", "BUYER_TENANT")))
+                .andExpect(status().isForbidden())
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON));
     }
 
     private User saveUser(String username, RoleName roleName) {

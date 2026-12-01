@@ -378,11 +378,19 @@ describe('PropertyDetailComponent', () => {
     });
   });
 
-  it('shows Report Maintenance Issue trigger only for authenticated BUYER_TENANT, opens modal, closes on Escape, and displays success banner on submit', () => {
+  it('hides tenant maintenance triggers on SALE listings and shows Report Maintenance Issue modal + dismissible banner for BUYER_TENANT on RENT listings', () => {
     expect(fixture.nativeElement.querySelector('[data-testid="detail-report-maintenance-btn"]')).toBeNull();
 
     tokenStorage.saveRole('BUYER_TENANT');
     tokenStorage.saveToken(createJwt({ sub: '25', roles: ['BUYER_TENANT'] }));
+    fixture.detectChanges();
+
+    // Default MOCK_PROPERTY has purpose: 'SALE' -> tenant maintenance actions stay hidden
+    expect(fixture.nativeElement.querySelector('[data-testid="detail-report-maintenance-btn"]')).toBeNull();
+    expect(fixture.nativeElement.querySelector('[data-testid="detail-view-tickets-btn"]')).toBeNull();
+
+    propertyServiceSpy.getProperty.mockReturnValue(of({ ...MOCK_PROPERTY, purpose: 'RENT' }));
+    component.ngOnInit();
     fixture.detectChanges();
 
     const triggerBtn = fixture.nativeElement.querySelector(
@@ -429,9 +437,17 @@ describe('PropertyDetailComponent', () => {
     expect(banner.textContent).toContain('777');
     const viewLink = fixture.nativeElement.querySelector('[data-testid="detail-maintenance-view-link"]');
     expect(viewLink?.getAttribute('href')).toBe('/maintenance');
+
+    const dismissBtn = fixture.nativeElement.querySelector(
+      '[data-testid="detail-maintenance-success-dismiss"]',
+    ) as HTMLButtonElement;
+    expect(dismissBtn).toBeTruthy();
+    dismissBtn.click();
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('[data-testid="detail-maintenance-success"]')).toBeNull();
   });
 
-  it('shows Maintenance Tickets modal trigger for managing owner, admin, and tenant (not anonymous or non-managing owner), and switches to Form 15 on tenant requestNewTicket', () => {
+  it('shows Maintenance Tickets modal trigger for managing owner, admin, and RENT tenant (not anonymous, non-managing owner, or SALE tenant), and switches to Form 15 on tenant requestNewTicket', () => {
     expect(fixture.nativeElement.querySelector('[data-testid="detail-view-tickets-btn"]')).toBeNull();
 
     tokenStorage.saveRole('OWNER');
@@ -469,6 +485,11 @@ describe('PropertyDetailComponent', () => {
 
     tokenStorage.saveRole('BUYER_TENANT');
     tokenStorage.saveToken(createJwt({ sub: '25', roles: ['BUYER_TENANT'] }));
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('[data-testid="detail-view-tickets-btn"]')).toBeNull();
+
+    propertyServiceSpy.getProperty.mockReturnValue(of({ ...MOCK_PROPERTY, purpose: 'RENT' }));
+    component.ngOnInit();
     fixture.detectChanges();
     (fixture.nativeElement.querySelector('[data-testid="detail-view-tickets-btn"]') as HTMLButtonElement).click();
     fixture.detectChanges();

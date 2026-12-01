@@ -169,6 +169,33 @@ class MaintenanceTicketServiceTest {
     }
 
     @Test
+    @DisplayName("submitTicket trims title/description and normalizes whitespace-only preferredVisitTime to null")
+    void submitTicket_trimsTextAndNormalizesBlankPreferredVisitTimeToNull() {
+        CreateMaintenanceTicketRequest request = new CreateMaintenanceTicketRequest(
+                PROPERTY_ID,
+                TicketCategory.PLUMBING,
+                TicketPriority.MEDIUM,
+                "   Leaking faucet   ",
+                "   Bathroom faucet drips steadily.   ",
+                "   \t  ");
+
+        stubActiveLeaseAndSave();
+
+        MaintenanceTicketResponse response = service.submitTicket(request, TENANT);
+
+        ArgumentCaptor<MaintenanceTicket> captor = ArgumentCaptor.forClass(MaintenanceTicket.class);
+        verify(ticketRepository).save(captor.capture());
+        MaintenanceTicket saved = captor.getValue();
+
+        assertThat(saved.getTitle()).isEqualTo("Leaking faucet");
+        assertThat(saved.getDescription()).isEqualTo("Bathroom faucet drips steadily.");
+        assertThat(saved.getPreferredVisitTime()).isNull();
+        assertThat(response.title()).isEqualTo("Leaking faucet");
+        assertThat(response.description()).isEqualTo("Bathroom faucet drips steadily.");
+        assertThat(response.preferredVisitTime()).isNull();
+    }
+
+    @Test
     @DisplayName("submitTicket without ACTIVE contract throws ForbiddenOperationException without saving or publishing")
     void submitTicket_noActiveContract_throwsForbiddenWithoutSavingOrPublishing() {
         CreateMaintenanceTicketRequest request = new CreateMaintenanceTicketRequest(

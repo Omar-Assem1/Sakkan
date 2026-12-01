@@ -5,6 +5,7 @@ import {
   Component,
   DOCUMENT,
   DestroyRef,
+  computed,
   effect,
   inject,
   input,
@@ -12,6 +13,7 @@ import {
   signal,
 } from '@angular/core';
 import { TranslocoPipe } from '@jsverse/transloco';
+import { LanguageService } from '../../../core/services/language.service';
 import { UiButtonComponent } from '../../../shared/components/ui-button/ui-button.component';
 import {
   MaintenanceTicketHistoryResponse,
@@ -187,7 +189,7 @@ import { MaintenanceService } from '../services/maintenance.service';
                   </dl>
 
                   <time class="mt-2 block text-[11px] text-slate-400 dark:text-slate-500">
-                    {{ entry.occurredAt | date: 'medium' }}
+                    {{ entry.occurredAt | date: 'medium' : undefined : dateLocale() }}
                   </time>
                 </li>
               }
@@ -205,12 +207,16 @@ export class TicketHistoryPanelComponent {
   readonly closed = output<void>();
 
   private readonly maintenanceService = inject(MaintenanceService);
+  private readonly languageService = inject(LanguageService);
   private readonly document = inject(DOCUMENT);
   private readonly destroyRef = inject(DestroyRef);
 
   protected readonly entries = signal<MaintenanceTicketHistoryResponse[]>([]);
   protected readonly loading = signal(false);
   protected readonly errorKey = signal<string | null>(null);
+  protected readonly dateLocale = computed(() =>
+    this.languageService.currentLang() === 'ar' ? 'ar' : 'en-US',
+  );
   private readonly retryCount = signal(0);
 
   constructor() {

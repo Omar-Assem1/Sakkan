@@ -438,17 +438,16 @@
       "TICKETS_MODAL_TITLE": "Maintenance Tickets — Property #{{ id }}",
       "MODAL_CLOSE": "Close modal",
       "TICKET_SUBMITTED": "Maintenance ticket #{{ id }} has been submitted for this property.",
-      "VIEW_MY_TICKETS": "View My Tickets"
+      "VIEW_MY_TICKETS": "View My Tickets",
+      "DISMISS_BANNER": "Dismiss confirmation"
     },
     "LIST": {
       "TITLE": "Maintenance Tickets",
-      "PLACEHOLDER": "Your role-scoped maintenance tickets dashboard will appear here.",
       "SUBTITLE_TENANT": "Track maintenance requests you have submitted and review status updates.",
       "SUBTITLE_MANAGER": "Review, filter, and assign maintenance tickets across your managed properties.",
       "SUBTITLE_STAFF": "Work through maintenance tickets assigned to you and update progress.",
       "SUBTITLE_ADMIN": "Oversee and coordinate maintenance tickets across all properties.",
       "PROPERTY_SCOPED_BADGE": "Property #{{ id }}",
-      "NEW_TICKET": "New Maintenance Ticket",
       "LOADING": "Loading maintenance tickets...",
       "NO_STAFF_AVAILABLE": "No enabled maintenance staff available for assignment.",
       "NO_ALTERNATE_STAFF": "No other enabled maintenance staff available for reassignment.",
@@ -459,7 +458,7 @@
       "FILTERS": {
         "PROPERTY_ID": "Property ID",
         "PROPERTY_ID_PLACEHOLDER": "e.g. 50",
-        "PROPERTY_ALL": "All Properties",
+        "INVALID_PROPERTY_ID": "Enter a positive whole number.",
         "STATUS": "Status",
         "STATUS_ALL": "All Statuses",
         "PRIORITY": "Priority",
@@ -471,19 +470,12 @@
         "RESET": "Reset Filters"
       },
       "COLUMNS": {
-        "ID": "Ticket",
         "PROPERTY": "Property",
-        "CATEGORY": "Category",
-        "PRIORITY": "Priority",
-        "STATUS": "Status",
         "ASSIGNEE": "Assigned Staff",
         "CREATED_AT": "Created",
-        "ACTIONS": "Actions",
         "UNASSIGNED": "Unassigned"
       },
       "ACTIONS": {
-        "ASSIGN": "Assign",
-        "REASSIGN": "Reassign",
         "SELECT_STAFF": "Select staff...",
         "CONFIRM_ASSIGN": "Assign",
         "CONFIRM_REASSIGN": "Reassign",
@@ -491,17 +483,6 @@
         "RESOLVE": "Mark Resolved",
         "VIEW_HISTORY": "View History",
         "DISMISS": "Dismiss"
-      },
-      "ASSIGN_MODAL": {
-        "TITLE": "Assign Maintenance Staff",
-        "STAFF_LABEL": "Maintenance Staff",
-        "STAFF_ID_LABEL": "Staff User ID",
-        "STAFF_ID_PLACEHOLDER": "Enter enabled maintenance staff ID",
-        "STAFF_SELECT_PLACEHOLDER": "Select an enabled maintenance staff member",
-        "STAFF_ID_REQUIRED": "Please enter a valid positive staff user ID.",
-        "CONFIRM": "Confirm Assignment",
-        "CONFIRMING": "Assigning...",
-        "CANCEL": "Cancel"
       },
       "PAGINATION": {
         "PREVIOUS": "Previous",
@@ -522,17 +503,11 @@
       "EMPTY": "No status history entries recorded yet.",
       "CREATED": "Created",
       "REASSIGNED": "Reassigned",
-      "INITIAL_STATUS": "Ticket Opened",
-      "ASSIGNED_STAFF": "Assigned staff #{{ id }}",
       "ASSIGNED_STAFF_LABEL": "Assigned staff",
-      "UNASSIGNED": "Unassigned",
-      "CHANGED_BY": "Updated by {{ actor }}",
       "CHANGED_BY_LABEL": "Changed by",
-      "OCCURRED_AT": "Recorded at",
       "RETRY": "Retry",
       "CLOSE": "Close history panel",
       "ARROW": "→",
-      "TRANSITION": "{{ from }} → {{ to }}",
       "ERRORS": {
         "FORBIDDEN_403": "You do not have permission to view this ticket's history.",
         "NOT_FOUND_404": "This maintenance ticket was not found.",
@@ -547,7 +522,6 @@
       "NOT_FOUND_404": "The requested maintenance ticket or staff member was not found.",
       "CONFLICT_409": "This ticket status cannot be changed as requested.",
       "LOAD_FAILED": "Could not load maintenance tickets. Please try again.",
-      "HISTORY_LOAD_FAILED": "Could not load ticket history. Please try again.",
       "ACTION_FAILED": "Could not update the maintenance ticket. Please try again.",
       "GENERIC": "Something went wrong while processing your request. Please try again."
     }

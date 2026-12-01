@@ -147,13 +147,24 @@ import { PropertyService } from '../services/property.service';
           <span>
             {{ 'MAINTENANCE.PROPERTY_ENTRY.TICKET_SUBMITTED' | transloco: { id: createdTicket.id } }}
           </span>
-          <a
-            routerLink="/maintenance"
-            data-testid="detail-maintenance-view-link"
-            class="font-bold text-emerald-700 underline hover:text-emerald-800 dark:text-emerald-300"
-          >
-            {{ 'MAINTENANCE.PROPERTY_ENTRY.VIEW_MY_TICKETS' | transloco }}
-          </a>
+          <div class="flex items-center gap-3">
+            <a
+              routerLink="/maintenance"
+              data-testid="detail-maintenance-view-link"
+              class="font-bold text-emerald-700 underline hover:text-emerald-800 dark:text-emerald-300"
+            >
+              {{ 'MAINTENANCE.PROPERTY_ENTRY.VIEW_MY_TICKETS' | transloco }}
+            </a>
+            <button
+              type="button"
+              data-testid="detail-maintenance-success-dismiss"
+              [attr.aria-label]="'MAINTENANCE.PROPERTY_ENTRY.DISMISS_BANNER' | transloco"
+              (click)="createdMaintenanceTicket.set(null)"
+              class="cursor-pointer rounded-md ps-2 pe-2 py-1 text-xs font-semibold text-emerald-700 transition hover:bg-emerald-100 dark:text-emerald-200 dark:hover:bg-emerald-900/60"
+            >
+              ✕
+            </button>
+          </div>
         </div>
       }
 
@@ -873,20 +884,27 @@ export class PropertyDetailComponent implements OnInit {
 
   readonly canSubmitOffer = computed(() => this.tokenStorage.hasRole('BUYER_TENANT') && !this.canManageProperty());
 
-  readonly canReportMaintenance = computed(
-    () =>
+  readonly canReportMaintenance = computed(() => {
+    const prop = this.property();
+    return (
+      prop?.purpose === 'RENT' &&
       this.tokenStorage.isAuthenticated() &&
       this.tokenStorage.hasRole('BUYER_TENANT') &&
-      !this.canManageProperty(),
-  );
+      !this.canManageProperty()
+    );
+  });
 
-  readonly canViewMaintenanceTickets = computed(
-    () =>
-      this.tokenStorage.isAuthenticated() &&
-      (this.canManageProperty() ||
-        this.tokenStorage.hasRole('BUYER_TENANT') ||
-        this.tokenStorage.hasRole('ADMIN')),
-  );
+  readonly canViewMaintenanceTickets = computed(() => {
+    const prop = this.property();
+    if (!prop || !this.tokenStorage.isAuthenticated()) {
+      return false;
+    }
+    return (
+      this.canManageProperty() ||
+      this.tokenStorage.hasRole('ADMIN') ||
+      (prop.purpose === 'RENT' && this.tokenStorage.hasRole('BUYER_TENANT'))
+    );
+  });
 
   openMaintenanceModal(): void {
     this.maintenanceModalOpen.set(true);

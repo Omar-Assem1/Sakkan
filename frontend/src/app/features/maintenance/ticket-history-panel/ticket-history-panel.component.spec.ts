@@ -1,13 +1,18 @@
+import { registerLocaleData } from '@angular/common';
+import localeAr from '@angular/common/locales/ar';
 import { HttpErrorResponse } from '@angular/common/http';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { TranslocoTestingModule } from '@jsverse/transloco';
 import { of, throwError } from 'rxjs';
+import { LanguageService } from '../../../core/services/language.service';
 import {
   MaintenanceTicketHistoryResponse,
   MaintenanceTicketResponse,
 } from '../models/maintenance.model';
 import { MaintenanceService } from '../services/maintenance.service';
 import { TicketHistoryPanelComponent } from './ticket-history-panel.component';
+
+registerLocaleData(localeAr);
 
 const TEST_TRANSLATIONS = {
   en: {
@@ -124,8 +129,8 @@ describe('TicketHistoryPanelComponent', () => {
       imports: [
         TicketHistoryPanelComponent,
         TranslocoTestingModule.forRoot({
-          langs: TEST_TRANSLATIONS,
-          translocoConfig: { availableLangs: ['en'], defaultLang: 'en' },
+          langs: { ...TEST_TRANSLATIONS, ar: TEST_TRANSLATIONS.en },
+          translocoConfig: { availableLangs: ['en', 'ar'], defaultLang: 'en' },
         }),
       ],
       providers: [{ provide: MaintenanceService, useValue: maintenanceServiceSpy }],
@@ -264,6 +269,18 @@ describe('TicketHistoryPanelComponent', () => {
     fixture.detectChanges();
     expect(stopSpy).toHaveBeenCalledTimes(1);
     expect(closedSpy).toHaveBeenCalledTimes(3);
+  });
+
+  it('renders DatePipe timestamps cleanly in Arabic locale mode without throwing NG0701', async () => {
+    const { fixture } = await setup();
+    const languageService = TestBed.inject(LanguageService);
+
+    expect(() => {
+      languageService.setLanguage('ar');
+      fixture.detectChanges();
+    }).not.toThrow();
+
+    expect(fixture.nativeElement.querySelectorAll('[data-testid^="history-entry-"]').length).toBe(5);
   });
 
   it('uses strictly logical directional Tailwind classes for RTL compatibility', async () => {

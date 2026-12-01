@@ -82,9 +82,9 @@ public class MaintenanceTicket {
         ticket.category = category;
         ticket.priority = priority;
         ticket.status = TicketStatus.OPEN;
-        ticket.title = title;
-        ticket.description = description;
-        ticket.preferredVisitTime = preferredVisitTime;
+        ticket.title = title != null ? title.trim() : null;
+        ticket.description = description != null ? description.trim() : null;
+        ticket.preferredVisitTime = normalizeOptionalText(preferredVisitTime);
         ticket.createdAt = now;
         ticket.updatedAt = now;
         return ticket;
@@ -122,7 +122,10 @@ public class MaintenanceTicket {
 
     @PreUpdate
     void onUpdate() {
-        updatedAt = Instant.now();
+        // Preserve explicit Clock-stamped timestamps applied by domain transition methods.
+        if (updatedAt == null) {
+            updatedAt = Instant.now();
+        }
     }
 
     public Long getId() {
@@ -194,7 +197,7 @@ public class MaintenanceTicket {
     }
 
     public void setTitle(String title) {
-        this.title = title;
+        this.title = title != null ? title.trim() : null;
     }
 
     public String getDescription() {
@@ -202,7 +205,7 @@ public class MaintenanceTicket {
     }
 
     public void setDescription(String description) {
-        this.description = description;
+        this.description = description != null ? description.trim() : null;
     }
 
     public String getPreferredVisitTime() {
@@ -210,7 +213,15 @@ public class MaintenanceTicket {
     }
 
     public void setPreferredVisitTime(String preferredVisitTime) {
-        this.preferredVisitTime = preferredVisitTime;
+        this.preferredVisitTime = normalizeOptionalText(preferredVisitTime);
+    }
+
+    private static String normalizeOptionalText(String value) {
+        if (value == null) {
+            return null;
+        }
+        String trimmed = value.trim();
+        return trimmed.isEmpty() ? null : trimmed;
     }
 
     public Instant getCreatedAt() {
