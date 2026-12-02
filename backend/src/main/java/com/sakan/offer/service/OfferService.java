@@ -19,6 +19,8 @@ import com.sakan.common.exception.ResourceNotFoundException;
 import com.sakan.common.i18n.AcceptLanguageResolver;
 import com.sakan.common.i18n.LocalisedCatalogLookup;
 import com.sakan.common.security.AuthenticatedUser;
+import com.sakan.common.statemachine.StatusTransitions;
+import com.sakan.common.statemachine.StatusTransitionService;
 import com.sakan.offer.domain.Offer;
 import com.sakan.offer.domain.OfferStatus;
 import com.sakan.offer.dto.CreateOfferRequest;
@@ -36,10 +38,13 @@ public class OfferService {
     static final String ACTIVE_OFFER_INDEX = "uq_offer_active_buyer_property";
     private static final Set<OfferStatus> ACTIVE_STATUSES =
             Set.of(OfferStatus.PENDING, OfferStatus.COUNTERED);
+    private static final StatusTransitions<OfferStatus> OFFER_TRANSITIONS =
+            StatusTransitions.from(OfferStatus.class, OfferStatus::allowedTargets);
 
     private final OfferRepository offerRepository;
     private final PropertyRepository propertyRepository;
     private final Duration defaultExpiration;
+    private final StatusTransitionService statusTransitionService;
     private LocalisedCatalogLookup catalogLookup;
 
     @Autowired(required = false)
@@ -48,13 +53,14 @@ public class OfferService {
     }
 
     public OfferService(OfferRepository offerRepository, PropertyRepository propertyRepository,
-                        Duration defaultExpiration) {
+                        Duration defaultExpiration, StatusTransitionService statusTransitionService) {
         if (defaultExpiration == null || defaultExpiration.isZero() || defaultExpiration.isNegative()) {
             throw new IllegalArgumentException("Default offer expiration must be positive");
         }
         this.offerRepository = offerRepository;
         this.propertyRepository = propertyRepository;
         this.defaultExpiration = defaultExpiration;
+        this.statusTransitionService = statusTransitionService;
     }
 
     public OfferResponse createOffer(CreateOfferRequest request, AuthenticatedUser actor) {
@@ -117,7 +123,7 @@ public class OfferService {
         requireManagerForProperty(offer, actor);
         requireStatus(offer, OfferStatus.PENDING);
         if (offer.getExpiresAt() != null && !offer.getExpiresAt().isAfter(Instant.now())) {
-            offer.setStatus(OfferStatus.EXPIRED);
+            transition(offer, OfferStatus.EXPIRED, actor);
             return toOfferActionResponse(offerRepository.saveAndFlush(offer));
         }
         Instant expiresAt = request.expiresAt() == null ? Instant.now().plus(defaultExpiration) : request.expiresAt();
@@ -126,7 +132,7 @@ public class OfferService {
         offer.setCurrency(request.currency());
         offer.setMessage(normalizeMessage(request.message()));
         offer.setExpiresAt(expiresAt);
-        offer.setStatus(OfferStatus.COUNTERED);
+        transition(offer, OfferStatus.COUNTERED, actor);
         return toOfferActionResponse(offerRepository.saveAndFlush(offer));
     }
 
@@ -153,12 +159,17 @@ public class OfferService {
             throw new ForbiddenOperationException("Only the buyer can respond to a counter offer");
         }
         if (offer.getExpiresAt() != null && !offer.getExpiresAt().isAfter(Instant.now())) {
-            offer.setStatus(OfferStatus.EXPIRED);
+            transition(offer, OfferStatus.EXPIRED, actor);
             offerRepository.saveAndFlush(offer);
             return toOfferActionResponse(offer);
         }
-        offer.setStatus(decision);
+        transition(offer, decision, actor);
         return toOfferActionResponse(offerRepository.saveAndFlush(offer));
+    }
+
+    private void transition(Offer offer, OfferStatus target, AuthenticatedUser actor) {
+        statusTransitionService.transition("Offer", offer.getId(), offer.getStatus(), target,
+                actor == null ? "system" : "user:" + actor.id(), OFFER_TRANSITIONS, offer::setStatus);
     }
 
     private Offer requireOffer(Long id) {

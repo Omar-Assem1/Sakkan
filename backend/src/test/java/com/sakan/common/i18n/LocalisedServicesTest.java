@@ -39,6 +39,7 @@ import com.sakan.offer.domain.Offer;
 import com.sakan.offer.dto.CreateOfferRequest;
 import com.sakan.offer.repository.OfferRepository;
 import com.sakan.offer.service.OfferService;
+import com.sakan.common.statemachine.StatusTransitionService;
 import com.sakan.property.domain.Property;
 import com.sakan.property.domain.PropertyPurpose;
 import com.sakan.property.domain.PropertyStatus;
@@ -92,7 +93,8 @@ class LocalisedServicesTest {
     @Test
     void offerService_createOffer_localisesPerAcceptLanguage() {
         setAcceptLanguage("fr");
-        OfferService service = new OfferService(offerRepository, propertyRepository, Duration.ofDays(7));
+        OfferService service = new OfferService(offerRepository, propertyRepository, Duration.ofDays(7),
+                new StatusTransitionService(event -> { }));
         service.setCatalogLookup(catalogLookup);
 
         Property property = publishedProperty(10L, 5L, Set.of(1L));

@@ -66,21 +66,46 @@ public class OfferController {
 
     @PatchMapping("/{id}/counter")
     @PreAuthorize("hasAnyRole('OWNER', 'AGENT')")
-    @Operation(summary = "Counter a pending offer as the listing owner or assigned agent")
+    @Operation(summary = "Counter a pending offer as the listing owner or assigned agent",
+            description = "Moves a PENDING offer to COUNTERED. Only the property's owner or assigned agent may counter.",
+            responses = {
+                    @ApiResponse(responseCode = "200", description = "Counter offer saved",
+                            content = @Content(schema = @Schema(implementation = OfferResponse.class))),
+                    @ApiResponse(responseCode = "400", description = "Invalid counter amount, currency, or expiry"),
+                    @ApiResponse(responseCode = "403", description = "Caller does not manage this listing"),
+                    @ApiResponse(responseCode = "404", description = "Offer not found"),
+                    @ApiResponse(responseCode = "409", description = "Offer is expired or cannot be countered")
+            })
     public OfferResponse counter(@PathVariable Long id, @Valid @RequestBody OfferActionRequest request) {
         return offerService.counterOffer(id, request, currentUser.require());
     }
 
     @PatchMapping("/{id}/accept")
     @PreAuthorize("hasAnyRole('BUYER_TENANT', 'OWNER', 'AGENT')")
-    @Operation(summary = "Accept an offer as its authorized responding party")
+    @Operation(summary = "Accept an offer as its authorized responding party",
+            description = "The listing owner or assigned agent may accept a PENDING offer. Only its buyer may accept a COUNTERED offer.",
+            responses = {
+                    @ApiResponse(responseCode = "200", description = "Offer accepted",
+                            content = @Content(schema = @Schema(implementation = OfferResponse.class))),
+                    @ApiResponse(responseCode = "403", description = "Caller is not authorized to respond"),
+                    @ApiResponse(responseCode = "404", description = "Offer not found"),
+                    @ApiResponse(responseCode = "409", description = "Offer is expired or already resolved")
+            })
     public OfferResponse accept(@PathVariable Long id) {
         return offerService.acceptOffer(id, currentUser.require());
     }
 
     @PatchMapping("/{id}/reject")
     @PreAuthorize("hasAnyRole('BUYER_TENANT', 'OWNER', 'AGENT')")
-    @Operation(summary = "Reject an offer as its authorized responding party")
+    @Operation(summary = "Reject an offer as its authorized responding party",
+            description = "The listing owner or assigned agent may reject a PENDING offer. Only its buyer may reject a COUNTERED offer.",
+            responses = {
+                    @ApiResponse(responseCode = "200", description = "Offer rejected",
+                            content = @Content(schema = @Schema(implementation = OfferResponse.class))),
+                    @ApiResponse(responseCode = "403", description = "Caller is not authorized to respond"),
+                    @ApiResponse(responseCode = "404", description = "Offer not found"),
+                    @ApiResponse(responseCode = "409", description = "Offer is expired or already resolved")
+            })
     public OfferResponse reject(@PathVariable Long id) {
         return offerService.rejectOffer(id, currentUser.require());
     }
