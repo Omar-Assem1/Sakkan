@@ -16,17 +16,21 @@ import com.sakan.common.exception.ContractConflictException;
 import com.sakan.common.exception.ForbiddenOperationException;
 import com.sakan.common.exception.ResourceNotFoundException;
 import com.sakan.common.security.CurrentUserProvider;
+import com.sakan.common.statemachine.StatusTransitionService;
+import com.sakan.common.statemachine.StatusTransitions;
 import com.sakan.contract.domain.Contract;
 import com.sakan.contract.domain.ContractStatus;
 import com.sakan.contract.dto.ContractResponse;
 import com.sakan.contract.dto.CreateContractRequest;
 import com.sakan.contract.repository.ContractRepository;
+import com.sakan.payment.service.PaymentScheduleService;
+import com.sakan.payment.service.ScheduleCommand;
 
 /**
- * Business logic for rental contracts (FR-30, FR-31).
+ * Business logic for rental contracts (FR-30, FR-31, FR-32).
  *
  * <p>Enforces date validation, accepted-offer verification, property ownership/agent authorization,
- * and one-contract-per-offer uniqueness before persisting a {@link ContractStatus#DRAFT} contract.
+ * one-contract-per-offer uniqueness, and atomic contract activation with payment schedule creation.
  */
 @Service
 @Transactional
@@ -34,24 +38,32 @@ public class ContractService {
 
     private static final Logger log = LoggerFactory.getLogger(ContractService.class);
     private static final String ACCEPTED_OFFER_STATUS = "ACCEPTED";
+    private static final StatusTransitions<ContractStatus> CONTRACT_TRANSITIONS =
+            StatusTransitions.from(ContractStatus.class, ContractStatus::allowedTargets);
 
     private final ContractRepository contractRepository;
     private final OfferClient offerClient;
     private final PropertyOwnershipChecker propertyOwnershipChecker;
     private final CurrentUserProvider currentUserProvider;
     private final Clock clock;
+    private final StatusTransitionService statusTransitionService;
+    private final PaymentScheduleService paymentScheduleService;
 
     public ContractService(
             ContractRepository contractRepository,
             OfferClient offerClient,
             PropertyOwnershipChecker propertyOwnershipChecker,
             CurrentUserProvider currentUserProvider,
-            Clock clock) {
+            Clock clock,
+            StatusTransitionService statusTransitionService,
+            PaymentScheduleService paymentScheduleService) {
         this.contractRepository = contractRepository;
         this.offerClient = offerClient;
         this.propertyOwnershipChecker = propertyOwnershipChecker;
         this.currentUserProvider = currentUserProvider;
         this.clock = clock;
+        this.statusTransitionService = statusTransitionService;
+        this.paymentScheduleService = paymentScheduleService;
     }
 
     /** Creates a DRAFT contract from an accepted offer on behalf of the currently authenticated user. */
@@ -111,6 +123,50 @@ public class ContractService {
         }
         log.info("Contract {} created in DRAFT from offer {} for property {} by user {}",
                 saved.getId(), saved.getOfferId(), saved.getPropertyId(), currentUserId);
+        return ContractResponse.from(saved);
+    }
+
+    /**
+     * Activates a DRAFT contract and generates its monthly payment schedule inside one transaction
+     * (FR-32, SCRUM-164).
+     *
+     * <p>Locks the contract row with {@code PESSIMISTIC_WRITE} so concurrent activation requests
+     * serialize cleanly: the second request sees {@code ACTIVE} and returns {@code 409 Conflict}.
+     * Contracts whose {@code startDate} is already in the past are still allowed to activate; their
+     * installments start as {@code PENDING} until the overdue job (SCRUM-169) transitions them.
+     */
+    public ContractResponse activate(Long contractId) {
+        Long currentUserId = currentUserProvider.require().id();
+
+        Contract contract = contractRepository.findByIdForUpdate(contractId)
+                .orElseThrow(() -> new ResourceNotFoundException("Contract " + contractId + " not found"));
+
+        PropertyOwnershipChecker.PropertyParties parties =
+                propertyOwnershipChecker.findParties(contract.getPropertyId(), currentUserId).orElse(null);
+        if (parties == null || !parties.isOwnerOrAgent(currentUserId)) {
+            throw new ForbiddenOperationException(
+                    "Only the property owner or assigned agent can activate this contract");
+        }
+
+        statusTransitionService.transition(
+                "Contract",
+                contract.getId(),
+                contract.getStatus(),
+                ContractStatus.ACTIVE,
+                "user:" + currentUserId,
+                CONTRACT_TRANSITIONS,
+                contract::setStatus);
+
+        Contract saved = contractRepository.save(contract);
+
+        paymentScheduleService.createSchedule(new ScheduleCommand(
+                saved.getId(),
+                saved.getStartDate(),
+                saved.getEndDate(),
+                saved.getMonthlyRent(),
+                saved.getCurrency()));
+
+        log.info("Contract {} activated and payment schedule created by user {}", saved.getId(), currentUserId);
         return ContractResponse.from(saved);
     }
 

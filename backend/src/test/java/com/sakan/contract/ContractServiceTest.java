@@ -4,6 +4,7 @@ import com.sakan.common.exception.ContractConflictException;
 import com.sakan.common.exception.ForbiddenOperationException;
 import com.sakan.common.exception.ResourceNotFoundException;
 import com.sakan.common.security.CurrentUserProvider;
+import com.sakan.common.statemachine.StatusTransitionService;
 import com.sakan.contract.domain.Contract;
 import com.sakan.contract.domain.ContractStatus;
 import com.sakan.contract.dto.ContractResponse;
@@ -14,6 +15,7 @@ import com.sakan.contract.service.OfferClient;
 import com.sakan.contract.service.OfferSnapshot;
 import com.sakan.contract.service.PropertyOwnershipChecker;
 import com.sakan.contract.service.PropertyOwnershipChecker.PropertyParties;
+import com.sakan.payment.service.PaymentScheduleService;
 import com.sakan.support.tags.RegressionTest;
 import com.sakan.support.tags.UnitTest;
 import org.junit.jupiter.api.BeforeEach;
@@ -56,12 +58,22 @@ class ContractServiceTest {
     @Mock
     private CurrentUserProvider currentUserProvider;
 
+    @Mock
+    private PaymentScheduleService paymentScheduleService;
+
     private ContractService contractService;
 
     @BeforeEach
     void setUp() {
+        StatusTransitionService statusTransitionService = new StatusTransitionService(event -> {});
         contractService = new ContractService(
-                contractRepository, offerClient, propertyOwnershipChecker, currentUserProvider, FIXED_CLOCK);
+                contractRepository,
+                offerClient,
+                propertyOwnershipChecker,
+                currentUserProvider,
+                FIXED_CLOCK,
+                statusTransitionService,
+                paymentScheduleService);
     }
 
     @Test
