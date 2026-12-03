@@ -20,14 +20,14 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 
 /**
- * REST endpoints for rental contracts (FR-30, FR-31).
+ * REST endpoints for rental contracts (FR-30, FR-31, FR-32).
  *
  * <p>Validates DTOs and enforces role access at the web boundary; ownership and business rules live
  * inside {@link ContractService}. Never injects repositories and never returns entities.
  */
 @RestController
 @RequestMapping("/api/contracts")
-@Tag(name = "Contracts", description = "Rental contract creation and management (FR-30, FR-31)")
+@Tag(name = "Contracts", description = "Rental contract creation, activation, and management (FR-30, FR-31, FR-32)")
 public class ContractController {
 
     private final ContractService contractService;
@@ -58,7 +58,18 @@ public class ContractController {
 
     @Operation(
             summary = "Activate a DRAFT rental contract and generate its monthly payment schedule",
-            description = "Transitions a DRAFT contract to ACTIVE and atomically generates one PENDING monthly payment per period (FR-32). Restricted to the property OWNER or assigned AGENT."
+            description = "Transitions a DRAFT contract to ACTIVE and atomically creates its monthly payment "
+                    + "schedule in the same transaction (FR-32). Restricted to the property OWNER or assigned "
+                    + "AGENT of this specific property (any other owner/agent receives 403). Acquires a "
+                    + "pessimistic write lock so concurrent or repeated activations cleanly return 409 Conflict "
+                    + "without duplicating payments. Schedule rules: (1) full months n = MONTHS.between(startDate, endDate); "
+                    + "(2) if startDate.plusMonths(n) < endDate, adds one additional full-rent installment (no proration) "
+                    + "with periodEnd capped at endDate; (3) each periodStart = startDate.plusMonths(i) (no month-end "
+                    + "drift, e.g. 31 Jan -> 28 Feb -> 31 Mar -> 30 Apr), periodEnd = min(startDate.plusMonths(i+1) - 1 day, endDate), "
+                    + "and dueDate = periodStart; (4) all installments start PENDING with amount = monthlyRent, "
+                    + "currency = contract currency, and paidAt = null. Contracts whose startDate is already in the "
+                    + "past at activation time are still allowed to activate; their installments start PENDING "
+                    + "and are subsequently marked OVERDUE by the scheduled overdue job (SCRUM-169)."
     )
     @ApiResponse(responseCode = "200", description = "Contract activated and payment schedule created")
     @ApiResponse(responseCode = "401", description = "Authentication required")
