@@ -43,7 +43,13 @@ public class PaymentController {
 
     @Operation(
             summary = "Record a simulated payment for a PENDING or OVERDUE installment",
-            description = "Transitions a PENDING or OVERDUE payment to PAID and sets paidAt to the current UTC timestamp (FR-33). Restricted to the contract's BUYER_TENANT or OWNER; no request body or card data is accepted."
+            description = "Transitions a PENDING or OVERDUE payment to PAID and sets paidAt using the server's UTC clock "
+                    + "(FR-33). Simulated payment: accepts no request body and no card or bank details. Restricted to "
+                    + "BUYER_TENANT or OWNER users who are a party to that payment's contract (403 otherwise; 404 if "
+                    + "not found). Acquires a PESSIMISTIC_WRITE row lock so concurrent or repeated pay requests "
+                    + "cleanly return 409 Conflict without double-paying. Does not re-check contract status. "
+                    + "Publishes a StatusChangedEvent on transition. Note: 'today' for overdue detection and 'paidAt' "
+                    + "timestamps are always computed in UTC."
     )
     @ApiResponse(responseCode = "200", description = "Payment recorded as PAID")
     @ApiResponse(responseCode = "401", description = "Authentication required")
@@ -58,7 +64,15 @@ public class PaymentController {
 
     @Operation(
             summary = "Query paginated payment history with role scoping and optional filters",
-            description = "Returns payments sorted by dueDate ASC (FR-34). BUYER_TENANT sees payments on their contracts, OWNER/AGENT sees payments on contracts they own or manage, and ADMIN sees all payments."
+            description = "Returns paginated rental payments sorted by dueDate ASC (FR-34). Role scoping: BUYER_TENANT "
+                    + "sees only payments for contracts where they are tenant; OWNER and AGENT see only payments for "
+                    + "contracts they own or manage; ADMIN sees all payments. Filtering by a contractId outside the "
+                    + "caller's scope returns an empty page (200 OK) without leaking contract existence. Optional "
+                    + "filters: status (PENDING, PAID, OVERDUE), contractId, and inclusive ISO-8601 dueDate bounds "
+                    + "'from' and 'to' (YYYY-MM-DD in UTC). Pagination defaults to page=0, size=20 (max size=100; "
+                    + "size > 100 or invalid filters return 400). Overdue status is updated daily in UTC by an "
+                    + "idempotent bulk job (property sakan.payments.overdue-cron, default '0 0 2 * * *' UTC) for "
+                    + "PENDING payments strictly before UTC today (dueDate < today UTC; payments due today remain PENDING)."
     )
     @ApiResponse(responseCode = "200", description = "Paginated payment history")
     @ApiResponse(responseCode = "400", description = "Invalid filter value (status, ISO date, from > to, negative page, or size > 100)")
