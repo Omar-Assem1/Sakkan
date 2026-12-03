@@ -154,6 +154,7 @@ class PaymentIntegrationTest extends AbstractIntegrationTest {
                 .andExpect(jsonPath("$.status").value("PAID"))
                 .andExpect(jsonPath("$.paidAt").isNotEmpty());
 
+        entityManager.flush();
         entityManager.clear();
         Payment reloadedPaid = paymentRepository.findById(pastPending.getId()).orElseThrow();
         assertThat(reloadedPaid.getStatus()).isEqualTo(PaymentStatus.PAID);
