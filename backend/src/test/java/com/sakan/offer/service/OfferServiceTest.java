@@ -27,9 +27,11 @@ import com.sakan.common.exception.ForbiddenOperationException;
 import com.sakan.common.exception.ActiveOfferConflictException;
 import com.sakan.common.exception.InvalidStatusTransitionException;
 import com.sakan.common.security.AuthenticatedUser;
+import com.sakan.common.statemachine.StatusTransitionService;
 import com.sakan.offer.domain.Offer;
 import com.sakan.offer.domain.OfferStatus;
 import com.sakan.offer.dto.CreateOfferRequest;
+import com.sakan.offer.dto.OfferActionRequest;
 import com.sakan.offer.repository.OfferRepository;
 import com.sakan.property.domain.Property;
 import com.sakan.property.domain.PropertyStatus;
@@ -53,7 +55,8 @@ class OfferServiceTest {
 
     @BeforeEach
     void setUp() {
-        service = new OfferService(offerRepository, propertyRepository, Duration.ofDays(7));
+        service = new OfferService(offerRepository, propertyRepository, Duration.ofDays(7),
+                new StatusTransitionService(event -> { }));
         // The entity id is generated in persistence; service uses the requested property id.
         property = new Property() {
             @Override
@@ -140,8 +143,96 @@ class OfferServiceTest {
         verify(offerRepository, never()).saveAndFlush(any());
     }
 
+    @Test
+    void ownerCanCounterPendingOfferAndBuyerCanAcceptCounter() {
+        property.setOwnerId(30L);
+        AuthenticatedUser owner = new AuthenticatedUser(30L, java.util.Set.of(AuthenticatedUser.OWNER));
+        Offer offer = offer(OfferStatus.PENDING);
+        when(offerRepository.findById(55L)).thenReturn(Optional.of(offer));
+        when(propertyRepository.findById(10L)).thenReturn(Optional.of(property));
+        when(offerRepository.saveAndFlush(any(Offer.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        var counter = service.counterOffer(55L, new OfferActionRequest(new BigDecimal("140000.00"),
+                Currency.USD, "Counter", null), owner);
+        assertEquals(OfferStatus.COUNTERED, counter.status());
+        assertEquals(new BigDecimal("140000.00"), counter.amount());
+        assertEquals(Currency.USD, counter.currency());
+
+        var accepted = service.acceptOffer(55L, BUYER);
+        assertEquals(OfferStatus.ACCEPTED, accepted.status());
+    }
+
+    @Test
+    void buyerCanRejectCounterOffer() {
+        Offer offer = offer(OfferStatus.COUNTERED);
+        when(offerRepository.findById(55L)).thenReturn(Optional.of(offer));
+        when(offerRepository.saveAndFlush(any(Offer.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        var rejected = service.rejectOffer(55L, BUYER);
+
+        assertEquals(OfferStatus.REJECTED, rejected.status());
+    }
+
+    @Test
+    void listingManagerCanRejectPendingOffer() {
+        Offer offer = offer(OfferStatus.PENDING);
+        property.setOwnerId(30L);
+        AuthenticatedUser owner = new AuthenticatedUser(30L, java.util.Set.of(AuthenticatedUser.OWNER));
+        when(offerRepository.findById(55L)).thenReturn(Optional.of(offer));
+        when(propertyRepository.findById(10L)).thenReturn(Optional.of(property));
+        when(offerRepository.saveAndFlush(any(Offer.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        var rejected = service.rejectOffer(55L, owner);
+
+        assertEquals(OfferStatus.REJECTED, rejected.status());
+    }
+
+    @Test
+    void terminalOfferCannotBeChangedAgain() {
+        Offer offer = offer(OfferStatus.ACCEPTED);
+        when(offerRepository.findById(55L)).thenReturn(Optional.of(offer));
+
+        assertThrows(InvalidStatusTransitionException.class, () -> service.rejectOffer(55L, BUYER));
+        verify(offerRepository, never()).saveAndFlush(any(Offer.class));
+    }
+
+    @Test
+    void buyerCannotCounterAndUnrelatedOwnerCannotAccept() {
+        Offer offer = offer(OfferStatus.PENDING);
+        when(offerRepository.findById(55L)).thenReturn(Optional.of(offer));
+        AuthenticatedUser owner = new AuthenticatedUser(30L, java.util.Set.of(AuthenticatedUser.OWNER));
+        when(propertyRepository.findById(10L)).thenReturn(Optional.of(property));
+
+        assertThrows(ForbiddenOperationException.class, () -> service.counterOffer(55L,
+                new OfferActionRequest(new BigDecimal("140000.00"), Currency.EGP, null, null), BUYER));
+        assertThrows(ForbiddenOperationException.class, () -> service.acceptOffer(55L, owner));
+        verify(offerRepository, never()).saveAndFlush(any(Offer.class));
+    }
+
+    @Test
+    void buyerCannotAcceptOwnPendingOffer() {
+        Offer offer = offer(OfferStatus.PENDING);
+        when(offerRepository.findById(55L)).thenReturn(Optional.of(offer));
+        assertThrows(ForbiddenOperationException.class, () -> service.acceptOffer(55L, BUYER));
+        verify(offerRepository, never()).saveAndFlush(any(Offer.class));
+    }
+
     private static CreateOfferRequest request(Instant expiry, String message) {
         return new CreateOfferRequest(10L, new BigDecimal("125000.00"), Currency.EGP, message, expiry);
+    }
+
+    private static Offer offer(OfferStatus status) {
+        Offer offer = new Offer(10L, 20L, new BigDecimal("125000.00"), Currency.EGP,
+                "Interested", Instant.now().plusSeconds(86400));
+        offer.setStatus(status);
+        try {
+            var id = Offer.class.getDeclaredField("id");
+            id.setAccessible(true);
+            id.set(offer, 55L);
+        } catch (ReflectiveOperationException ex) {
+            throw new AssertionError(ex);
+        }
+        return offer;
     }
 
     private void givenPublishedProperty() {

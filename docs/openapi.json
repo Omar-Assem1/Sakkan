@@ -75,6 +75,7 @@
           },
           "required": true
         },
+        "security": [],
         "responses": {
           "200": {
             "description": "OK",
@@ -83,6 +84,28 @@
                 "schema": {
                   "$ref": "#/components/schemas/LoginResponse"
                 }
+              }
+            }
+          },
+          "401": {
+            "description": "Invalid credentials or account is not an enabled administrator",
+            "content": {
+              "application/problem+json": {
+                "schema": { "$ref": "#/components/schemas/ProblemDetail" }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many failed login attempts; retry after the Retry-After interval.",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds before another login attempt is accepted.",
+                "schema": { "type": "string" }
+              }
+            },
+            "content": {
+              "application/problem+json": {
+                "schema": { "$ref": "#/components/schemas/ProblemDetail" }
               }
             }
           }
@@ -175,6 +198,20 @@
                 "schema": {
                   "$ref": "#/components/schemas/ProblemDetail"
                 }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many failed login attempts; retry after the Retry-After interval.",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds before another login attempt is accepted.",
+                "schema": { "type": "string" }
+              }
+            },
+            "content": {
+              "application/problem+json": {
+                "schema": { "$ref": "#/components/schemas/ProblemDetail" }
               }
             }
           }
@@ -373,6 +410,575 @@
           }
         }
       }
+    },
+    "/api/maintenance/tickets": {
+      "get": {
+        "tags": ["Maintenance Tickets"],
+        "summary": "List maintenance tickets in caller scope",
+        "description": "Returns a paginated, filterable list of maintenance tickets scoped to the authenticated user's role.",
+        "operationId": "listTickets",
+        "parameters": [
+          {
+            "name": "propertyId",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "integer", "format": "int64" }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": { "$ref": "#/components/schemas/TicketStatus" }
+          },
+          {
+            "name": "priority",
+            "in": "query",
+            "required": false,
+            "schema": { "$ref": "#/components/schemas/TicketPriority" }
+          },
+          {
+            "name": "category",
+            "in": "query",
+            "required": false,
+            "schema": { "$ref": "#/components/schemas/TicketCategory" }
+          },
+          {
+            "name": "sortBy",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "allOf": [{ "$ref": "#/components/schemas/MaintenanceTicketSortBy" }],
+              "default": "CREATED_AT"
+            }
+          },
+          {
+            "name": "sortDir",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "string", "enum": ["ASC", "DESC"], "default": "DESC" }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "integer", "minimum": 0, "default": 0 }
+          },
+          {
+            "name": "size",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "integer", "minimum": 1, "maximum": 100, "default": 20 }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Paginated maintenance tickets returned",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/PageResponseMaintenanceTicketResponse" }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid filter, sort, or pagination query parameter",
+            "content": {
+              "application/problem+json": {
+                "schema": { "$ref": "#/components/schemas/ProblemDetail" }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required",
+            "content": {
+              "application/problem+json": {
+                "schema": { "$ref": "#/components/schemas/ProblemDetail" }
+              }
+            }
+          },
+          "403": {
+            "description": "Caller is not authorized or requested an out-of-scope propertyId",
+            "content": {
+              "application/problem+json": {
+                "schema": { "$ref": "#/components/schemas/ProblemDetail" }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": ["Maintenance Tickets"],
+        "summary": "Submit a maintenance ticket",
+        "description": "Creates an OPEN maintenance ticket for a property on which the authenticated tenant holds an ACTIVE rental contract.",
+        "operationId": "submitTicket",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateMaintenanceTicketRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Maintenance ticket created with status OPEN",
+            "headers": {
+              "Location": {
+                "description": "URI of the newly created maintenance ticket",
+                "schema": {
+                  "type": "string",
+                  "example": "/api/maintenance/tickets/1"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MaintenanceTicketResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation error or invalid enum value",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Caller is not a BUYER_TENANT or has no ACTIVE contract on the property",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/maintenance/tickets/{id}": {
+      "get": {
+        "tags": ["Maintenance Tickets"],
+        "summary": "Get a maintenance ticket by ID",
+        "description": "Returns a single maintenance ticket if it is within the authenticated user's role visibility scope.",
+        "operationId": "getTicketById",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "integer", "format": "int64" }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Maintenance ticket returned",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/MaintenanceTicketResponse" }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required",
+            "content": {
+              "application/problem+json": {
+                "schema": { "$ref": "#/components/schemas/ProblemDetail" }
+              }
+            }
+          },
+          "403": {
+            "description": "Ticket is outside the caller's visibility scope",
+            "content": {
+              "application/problem+json": {
+                "schema": { "$ref": "#/components/schemas/ProblemDetail" }
+              }
+            }
+          },
+          "404": {
+            "description": "Maintenance ticket not found",
+            "content": {
+              "application/problem+json": {
+                "schema": { "$ref": "#/components/schemas/ProblemDetail" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/maintenance/tickets/{id}/history": {
+      "get": {
+        "tags": ["Maintenance Tickets"],
+        "summary": "Get status transition history for a maintenance ticket",
+        "description": "Returns the chronological audit trail of status transitions for a ticket in descending occurredAt, id order.",
+        "operationId": "getTicketHistory",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "integer", "format": "int64" }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Maintenance ticket history returned",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": { "$ref": "#/components/schemas/MaintenanceTicketHistoryResponse" }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required",
+            "content": {
+              "application/problem+json": {
+                "schema": { "$ref": "#/components/schemas/ProblemDetail" }
+              }
+            }
+          },
+          "403": {
+            "description": "Ticket is outside the caller's visibility scope",
+            "content": {
+              "application/problem+json": {
+                "schema": { "$ref": "#/components/schemas/ProblemDetail" }
+              }
+            }
+          },
+          "404": {
+            "description": "Maintenance ticket not found",
+            "content": {
+              "application/problem+json": {
+                "schema": { "$ref": "#/components/schemas/ProblemDetail" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/maintenance/tickets/{id}/assign": {
+      "patch": {
+        "tags": ["Maintenance Tickets"],
+        "summary": "Assign or reassign a maintenance ticket",
+        "description": "Assigns an OPEN ticket (or reassigns an ASSIGNED ticket to a different staff member) to an enabled MAINTENANCE_STAFF user.",
+        "operationId": "assignTicket",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "integer", "format": "int64" }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/AssignMaintenanceTicketRequest" }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Ticket assigned with status ASSIGNED",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/MaintenanceTicketResponse" }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid staffId or target user is disabled / not MAINTENANCE_STAFF",
+            "content": {
+              "application/problem+json": {
+                "schema": { "$ref": "#/components/schemas/ProblemDetail" }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required",
+            "content": {
+              "application/problem+json": {
+                "schema": { "$ref": "#/components/schemas/ProblemDetail" }
+              }
+            }
+          },
+          "403": {
+            "description": "Caller is not the property owner, assigned agent, or ADMIN",
+            "content": {
+              "application/problem+json": {
+                "schema": { "$ref": "#/components/schemas/ProblemDetail" }
+              }
+            }
+          },
+          "404": {
+            "description": "Maintenance ticket or target staff user not found",
+            "content": {
+              "application/problem+json": {
+                "schema": { "$ref": "#/components/schemas/ProblemDetail" }
+              }
+            }
+          },
+          "409": {
+            "description": "Ticket status does not allow assignment or already assigned to the same staff member",
+            "content": {
+              "application/problem+json": {
+                "schema": { "$ref": "#/components/schemas/ProblemDetail" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/maintenance/tickets/{id}/start": {
+      "patch": {
+        "tags": ["Maintenance Tickets"],
+        "summary": "Start work on an assigned maintenance ticket",
+        "description": "Transitions an ASSIGNED maintenance ticket to IN_PROGRESS. Restricted to the assigned MAINTENANCE_STAFF member.",
+        "operationId": "startTicket",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "integer", "format": "int64" }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Ticket transitioned to IN_PROGRESS",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/MaintenanceTicketResponse" }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required",
+            "content": {
+              "application/problem+json": {
+                "schema": { "$ref": "#/components/schemas/ProblemDetail" }
+              }
+            }
+          },
+          "403": {
+            "description": "Caller is not the assigned MAINTENANCE_STAFF member",
+            "content": {
+              "application/problem+json": {
+                "schema": { "$ref": "#/components/schemas/ProblemDetail" }
+              }
+            }
+          },
+          "404": {
+            "description": "Maintenance ticket not found",
+            "content": {
+              "application/problem+json": {
+                "schema": { "$ref": "#/components/schemas/ProblemDetail" }
+              }
+            }
+          },
+          "409": {
+            "description": "Ticket status does not allow starting work",
+            "content": {
+              "application/problem+json": {
+                "schema": { "$ref": "#/components/schemas/ProblemDetail" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/maintenance/tickets/{id}/resolve": {
+      "patch": {
+        "tags": ["Maintenance Tickets"],
+        "summary": "Resolve an in-progress maintenance ticket",
+        "description": "Transitions an IN_PROGRESS maintenance ticket to RESOLVED. Restricted to the assigned MAINTENANCE_STAFF member.",
+        "operationId": "resolveTicket",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "integer", "format": "int64" }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Ticket transitioned to RESOLVED",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/MaintenanceTicketResponse" }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required",
+            "content": {
+              "application/problem+json": {
+                "schema": { "$ref": "#/components/schemas/ProblemDetail" }
+              }
+            }
+          },
+          "403": {
+            "description": "Caller is not the assigned MAINTENANCE_STAFF member",
+            "content": {
+              "application/problem+json": {
+                "schema": { "$ref": "#/components/schemas/ProblemDetail" }
+              }
+            }
+          },
+          "404": {
+            "description": "Maintenance ticket not found",
+            "content": {
+              "application/problem+json": {
+                "schema": { "$ref": "#/components/schemas/ProblemDetail" }
+              }
+            }
+          },
+          "409": {
+            "description": "Ticket status does not allow resolving",
+            "content": {
+              "application/problem+json": {
+                "schema": { "$ref": "#/components/schemas/ProblemDetail" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/maintenance/staff": {
+      "get": {
+        "tags": ["Maintenance Tickets"],
+        "summary": "List assignable maintenance staff",
+        "description": "Returns enabled MAINTENANCE_STAFF users (id and username only) sorted alphabetically for ticket assignment.",
+        "operationId": "listAvailableStaff",
+        "responses": {
+          "200": {
+            "description": "Enabled maintenance staff list returned",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": { "$ref": "#/components/schemas/MaintenanceStaffOptionResponse" }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required",
+            "content": {
+              "application/problem+json": {
+                "schema": { "$ref": "#/components/schemas/ProblemDetail" }
+              }
+            }
+          },
+          "403": {
+            "description": "Caller must hold OWNER, AGENT, or ADMIN role",
+            "content": {
+              "application/problem+json": {
+                "schema": { "$ref": "#/components/schemas/ProblemDetail" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/leads": {
+      "get": {
+        "tags": ["Leads"],
+        "summary": "List leads inbox for owner or agent",
+        "description": "Returns paginated leads for listings owned by or assigned to the authenticated owner/agent",
+        "parameters": [
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": { "$ref": "#/components/schemas/LeadStatus" }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "integer", "default": 0 }
+          },
+          {
+            "name": "size",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "integer", "default": 20, "minimum": 1, "maximum": 50 }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Leads inbox returned successfully",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/PageResponseLeadResponse" }
+              }
+            }
+          },
+          "401": { "description": "Authentication required" },
+          "403": { "description": "Owner or agent role required" }
+        }
+      }
+    },
+    "/api/leads/{id}/status": {
+      "patch": {
+        "tags": ["Leads"],
+        "summary": "Update lead status",
+        "description": "Transitions a lead's status (NEW -> CONTACTED -> CLOSED) for a listing owned or managed by the actor",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "integer", "format": "int64" }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/UpdateLeadStatusRequest" }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Lead status updated successfully",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/LeadResponse" }
+              }
+            }
+          },
+          "400": { "description": "Invalid request body" },
+          "401": { "description": "Authentication required" },
+          "403": { "description": "Owner or agent of the listing required" },
+          "404": { "description": "Lead not found" },
+          "409": { "description": "Invalid lead status transition" }
+        }
+      }
     }
   },
   "components": {
@@ -476,7 +1082,26 @@
           "areaSqm": { "type": "number" },
           "createdAt": { "type": "string", "format": "date-time" },
           "updatedAt": { "type": "string", "format": "date-time" },
-          "thumbnailUrl": { "type": "string", "nullable": true }
+          "thumbnailUrl": { "type": "string", "nullable": true },
+          "locationName": { "type": "string", "nullable": true },
+          "amenityNames": { "type": "array", "items": { "type": "string" } },
+          "images": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": { "type": "integer", "format": "int64" },
+                "url": { "type": "string" },
+                "thumbnailUrl": { "type": "string" },
+                "mimeType": { "type": "string" },
+                "fileSize": { "type": "integer", "format": "int64" },
+                "displayOrder": { "type": "integer" },
+                "primary": { "type": "boolean" },
+                "createdAt": { "type": "string", "format": "date-time" }
+              }
+            }
+          },
+          "contactPhone": { "type": "string", "nullable": true }
         }
       },
       "PropertyPageResponse": {
@@ -528,6 +1153,139 @@
       "RoleChangeRequest": {
         "type": "object", "required": ["role"],
         "properties": { "role": { "type": "string", "enum": ["BUYER_TENANT", "OWNER", "AGENT", "MAINTENANCE_STAFF", "ADMIN"] } }
+      },
+      "TicketCategory": {
+        "type": "string",
+        "enum": ["PLUMBING", "ELECTRICAL", "HVAC", "APPLIANCE", "STRUCTURAL", "PEST_CONTROL", "GENERAL"]
+      },
+      "TicketPriority": {
+        "type": "string",
+        "enum": ["LOW", "MEDIUM", "HIGH", "URGENT"]
+      },
+      "TicketStatus": {
+        "type": "string",
+        "enum": ["OPEN", "ASSIGNED", "IN_PROGRESS", "RESOLVED"]
+      },
+      "MaintenanceTicketSortBy": {
+        "type": "string",
+        "enum": ["CREATED_AT", "PRIORITY"]
+      },
+      "CreateMaintenanceTicketRequest": {
+        "type": "object",
+        "required": ["propertyId", "category", "priority", "title", "description"],
+        "properties": {
+          "propertyId": { "type": "integer", "format": "int64", "minimum": 1, "example": 50 },
+          "category": { "$ref": "#/components/schemas/TicketCategory" },
+          "priority": { "$ref": "#/components/schemas/TicketPriority" },
+          "title": { "type": "string", "minLength": 1, "maxLength": 150, "example": "Leaking kitchen sink pipe" },
+          "description": { "type": "string", "minLength": 1, "maxLength": 2000, "example": "Water drips continuously from the trap under the kitchen sink." },
+          "preferredVisitTime": { "type": "string", "maxLength": 200, "nullable": true, "example": "Weekdays 18:00-20:00" }
+        }
+      },
+      "AssignMaintenanceTicketRequest": {
+        "type": "object",
+        "required": ["staffId"],
+        "properties": {
+          "staffId": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 1,
+            "description": "ID of the enabled MAINTENANCE_STAFF user to assign",
+            "example": 42
+          }
+        }
+      },
+      "MaintenanceTicketResponse": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "integer", "format": "int64" },
+          "propertyId": { "type": "integer", "format": "int64" },
+          "contractId": { "type": "integer", "format": "int64" },
+          "tenantId": { "type": "integer", "format": "int64" },
+          "assignedStaffId": { "type": "integer", "format": "int64", "nullable": true },
+          "category": { "$ref": "#/components/schemas/TicketCategory" },
+          "priority": { "$ref": "#/components/schemas/TicketPriority" },
+          "status": { "$ref": "#/components/schemas/TicketStatus" },
+          "title": { "type": "string" },
+          "description": { "type": "string" },
+          "preferredVisitTime": { "type": "string", "nullable": true },
+          "createdAt": { "type": "string", "format": "date-time" },
+          "updatedAt": { "type": "string", "format": "date-time" }
+        }
+      },
+      "MaintenanceTicketHistoryResponse": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "integer", "format": "int64" },
+          "ticketId": { "type": "integer", "format": "int64" },
+          "previousStatus": {
+            "allOf": [{ "$ref": "#/components/schemas/TicketStatus" }],
+            "nullable": true
+          },
+          "newStatus": { "$ref": "#/components/schemas/TicketStatus" },
+          "assignedStaffId": { "type": "integer", "format": "int64", "nullable": true },
+          "changedBy": { "type": "string", "example": "user:10" },
+          "occurredAt": { "type": "string", "format": "date-time" }
+        }
+      },
+      "PageResponseMaintenanceTicketResponse": {
+        "type": "object",
+        "properties": {
+          "content": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/MaintenanceTicketResponse" }
+          },
+          "page": { "type": "integer" },
+          "size": { "type": "integer" },
+          "totalElements": { "type": "integer", "format": "int64" },
+          "totalPages": { "type": "integer" }
+        }
+      },
+      "MaintenanceStaffOptionResponse": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "integer", "format": "int64" },
+          "username": { "type": "string" }
+        }
+      },
+      "LeadStatus": {
+        "type": "string",
+        "enum": ["NEW", "CONTACTED", "CLOSED"]
+      },
+      "UpdateLeadStatusRequest": {
+        "type": "object",
+        "required": ["status"],
+        "properties": {
+          "status": { "$ref": "#/components/schemas/LeadStatus" }
+        }
+      },
+      "LeadResponse": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "integer", "format": "int64" },
+          "propertyId": { "type": "integer", "format": "int64" },
+          "propertyTitle": { "type": "string" },
+          "userId": { "type": "integer", "format": "int64", "nullable": true },
+          "userName": { "type": "string", "nullable": true },
+          "userEmail": { "type": "string", "nullable": true },
+          "userPhone": { "type": "string", "nullable": true },
+          "status": { "$ref": "#/components/schemas/LeadStatus" },
+          "createdAt": { "type": "string", "format": "date-time" },
+          "updatedAt": { "type": "string", "format": "date-time" }
+        }
+      },
+      "PageResponseLeadResponse": {
+        "type": "object",
+        "properties": {
+          "content": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/LeadResponse" }
+          },
+          "page": { "type": "integer" },
+          "size": { "type": "integer" },
+          "totalElements": { "type": "integer", "format": "int64" },
+          "totalPages": { "type": "integer" }
+        }
       }
     }
   }

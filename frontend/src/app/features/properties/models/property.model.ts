@@ -56,6 +56,19 @@ export interface PropertyResponse {
   createdAt: string;
   updatedAt?: string;
   thumbnailUrl?: string | null;
+  locationName?: string | null;
+  amenityNames?: string[];
+  images?: {
+    id: number;
+    url: string;
+    thumbnailUrl: string;
+    mimeType: string;
+    fileSize: number;
+    displayOrder: number;
+    primary: boolean;
+    createdAt: string;
+  }[];
+  contactPhone?: string | null;
 }
 
 export interface PageResponse<T> {

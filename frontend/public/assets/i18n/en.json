@@ -3,10 +3,13 @@
     "TITLE": "Sakan"
   },
   "NAV": {
+    "OFFERS": "Offers",
     "MAIN": "Main navigation",
     "LISTINGS": "Listings",
     "VIEWINGS": "My Viewings",
     "MY_PROPERTIES": "My Properties",
+    "LEADS": "Leads Inbox",
+    "MAINTENANCE": "Maintenance",
     "ADMIN": "Admin",
     "LOGIN": "Sign In",
     "LOGOUT": "Sign Out",
@@ -15,6 +18,9 @@
     "TOGGLE_THEME_DARK": "Dark",
     "TOGGLE_THEME_LIGHT": "Light",
     "TOGGLE_THEME_LABEL": "Toggle color theme"
+  },
+  "OFFERS": {
+    "TITLE": "Offers and negotiations", "SUBTITLE": "Review the offers you sent and received.", "LOADING": "Loading offers…", "EMPTY": "No offers yet.", "PROPERTY": "Listing", "SENT": "Sent", "RECEIVED": "Received", "EXPIRES": "Expires:", "EXPIRY": "Expiry (optional)", "MAKE_TITLE": "Make an offer", "AMOUNT": "Offer amount", "CURRENCY": "Currency", "MESSAGE": "Message", "SUBMIT": "Send offer", "SUBMITTED": "Your offer was sent.", "COUNTER_AMOUNT": "Counter amount", "ACCEPT": "Accept", "COUNTER": "Counter offer", "REJECT": "Reject", "STATUS": { "PENDING": "Pending", "COUNTERED": "Countered", "ACCEPTED": "Accepted", "REJECTED": "Rejected", "EXPIRED": "Expired" }, "ERRORS": { "UNAUTHORIZED": "Sign in to view offers.", "FORBIDDEN": "You do not have access to these offers.", "LOAD": "Offers could not be loaded.", "ACTION": "The offer could not be updated.", "SUBMIT": "The offer could not be sent.", "CONFLICT": "An active offer already exists for this listing, or the offer has changed.", "EXPIRY": "Expiry must be a future date and time." }
   },
   "AUTH": {
     "TITLE": "Sign in to Sakan",
@@ -179,6 +185,7 @@
     "TABLE": { "USERNAME": "Username", "EMAIL": "Email", "ROLES": "Roles", "STATUS": "Status", "SEEDED": "Protected admin" },
     "ROLES": { "BUYER_TENANT": "Buyer/Tenant", "OWNER": "Owner", "AGENT": "Agent", "MAINTENANCE_STAFF": "Maintenance", "ADMIN": "Admin" },
     "PAGINATION": { "PREVIOUS": "Previous", "NEXT": "Next" },
+    "CREATE_STAFF": { "OPEN": "Create maintenance staff", "TITLE": "Create maintenance staff account", "USERNAME": "Username", "EMAIL": "Email", "PHONE": "Phone (E.164 format)", "PASSWORD": "Temporary password", "PASSWORD_HELP": "Use 8–72 characters with at least one letter and one number.", "SUBMIT": "Create account", "CANCEL": "Cancel", "CREATED": "Maintenance staff account created.", "DUPLICATE": "Username or email is already registered.", "FAILED": "Could not create the maintenance staff account." },
     "EMPTY": { "TITLE": "No users found", "DESCRIPTION": "Try different filters." },
     "ERRORS": { "LOAD_FAILED": "Could not load users.", "ACTION_FORBIDDEN": "This change is not allowed.", "ACTION_CONFLICT": "This change conflicts with the current roles.", "ACTION_FAILED": "Could not change the role." }
   },
@@ -280,7 +287,19 @@
       "NO_DESCRIPTION": "No additional description provided for this property.",
       "NO_AMENITIES": "No specific amenities listed for this property.",
       "OPEN_FULL_BOOKING": "Open full viewing request page",
-      "OWNER_SLOTS_SUBTITLE": "Manage available viewing time slots and incoming requests for your property."
+      "OWNER_SLOTS_SUBTITLE": "Manage available viewing time slots and incoming requests for your property.",
+      "CONTACT_WHATSAPP": "Contact via WhatsApp",
+      "OPENING_WHATSAPP": "Opening WhatsApp...",
+      "WHATSAPP_ERROR": "Could not prepare WhatsApp contact. Please try again.",
+      "CONTACT_UNAVAILABLE": "Contact number is currently unavailable.",
+      "MAKE_OFFER": "Make Offer",
+      "OFFER_AMOUNT": "Offer Amount",
+      "OFFER_MESSAGE": "Message (optional)",
+      "SUBMIT_OFFER": "Submit Offer",
+      "CANCEL": "Cancel",
+      "OFFER_SUCCESS": "Your offer has been submitted.",
+      "OFFER_CONFLICT": "You already have an active offer on this listing.",
+      "OFFER_ERROR": "Could not submit your offer. Please try again."
     }
   },
   "MY_PROPERTIES": {
@@ -314,6 +333,197 @@
     "ERRORS": {
       "LOAD_FAILED": "Could not load your properties. Please try again.",
       "ACTION_FAILED": "Could not perform this action. Please try again."
+    }
+  },
+  "LEADS": {
+    "TITLE": "Leads Inbox",
+    "SUBTITLE": "Track WhatsApp inquiries on your listings and update their status.",
+    "FILTER_ALL": "All",
+    "TABLE": {
+      "LISTING": "Listing",
+      "USER": "User",
+      "TIME": "Time",
+      "STATUS": "Status",
+      "ACTIONS": "Actions"
+    },
+    "STATUS": {
+      "NEW": "New",
+      "CONTACTED": "Contacted",
+      "CLOSED": "Closed"
+    },
+    "ACTIONS": {
+      "MARK_CONTACTED": "Mark Contacted",
+      "CLOSE": "Close"
+    },
+    "PAGINATION": {
+      "PREVIOUS": "Previous",
+      "NEXT": "Next"
+    },
+    "EMPTY": {
+      "TITLE": "No leads yet",
+      "DESCRIPTION": "WhatsApp inquiries on your listings will appear here."
+    },
+    "ERRORS": {
+      "LOAD_FAILED": "Could not load leads. Please try again.",
+      "UPDATE_FAILED": "Could not update lead status. Please try again."
+    }
+  },
+  "MAINTENANCE": {
+    "CATEGORIES": {
+      "PLUMBING": "Plumbing",
+      "ELECTRICAL": "Electrical",
+      "HVAC": "HVAC",
+      "APPLIANCE": "Appliance",
+      "STRUCTURAL": "Structural",
+      "PEST_CONTROL": "Pest Control",
+      "GENERAL": "General"
+    },
+    "PRIORITIES": {
+      "LOW": "Low",
+      "MEDIUM": "Medium",
+      "HIGH": "High",
+      "URGENT": "Urgent"
+    },
+    "STATUSES": {
+      "OPEN": "Open",
+      "ASSIGNED": "Assigned",
+      "IN_PROGRESS": "In Progress",
+      "RESOLVED": "Resolved"
+    },
+    "SORT": {
+      "CREATED_AT": "Created Date",
+      "PRIORITY": "Priority Severity",
+      "ASC": "Ascending",
+      "DESC": "Descending"
+    },
+    "FORM": {
+      "TITLE": "Submit Maintenance Request",
+      "SUBTITLE": "Report a maintenance issue for a property under your active lease.",
+      "PROPERTY_BADGE": "Property #{{ id }}",
+      "PROPERTY_ID_LABEL": "Property ID",
+      "PROPERTY_ID_PLACEHOLDER": "Enter your leased property ID",
+      "PROPERTY_ID_HINT": "An active rental contract on this property is required to submit a ticket.",
+      "CATEGORY_LABEL": "Category",
+      "CATEGORY_PLACEHOLDER": "Select a category",
+      "PRIORITY_LABEL": "Priority",
+      "TITLE_LABEL": "Issue Title",
+      "TITLE_PLACEHOLDER": "Brief summary of the issue",
+      "DESCRIPTION_LABEL": "Description",
+      "DESCRIPTION_PLACEHOLDER": "Describe the issue, affected area, and any urgent details",
+      "PREFERRED_VISIT_TIME_LABEL": "Preferred Visit Time (optional)",
+      "PREFERRED_VISIT_TIME_PLACEHOLDER": "e.g., Weekdays 18:00-20:00",
+      "SUBMIT": "Submit Ticket",
+      "SUBMITTING": "Submitting...",
+      "CANCEL": "Cancel",
+      "BACK_TO_TICKETS": "Back to Maintenance Tickets",
+      "SUCCESS": "Maintenance ticket #{{ id }} has been submitted.",
+      "VIEW_TICKETS": "View Maintenance Tickets",
+      "DISMISS": "Dismiss",
+      "VALIDATION": {
+        "PROPERTY_ID_REQUIRED": "Property ID is required.",
+        "PROPERTY_ID_POSITIVE": "Property ID must be a positive whole number.",
+        "CATEGORY_REQUIRED": "Please select a category.",
+        "PRIORITY_REQUIRED": "Please select a priority.",
+        "TITLE_REQUIRED": "Issue title is required.",
+        "TITLE_MAXLENGTH": "Issue title cannot exceed 150 characters.",
+        "DESCRIPTION_REQUIRED": "Description is required.",
+        "DESCRIPTION_MAXLENGTH": "Description cannot exceed 2000 characters.",
+        "VISIT_TIME_MAXLENGTH": "Preferred visit time cannot exceed 200 characters."
+      }
+    },
+    "PROPERTY_ENTRY": {
+      "REPORT_ISSUE": "Report Maintenance Issue",
+      "VIEW_TICKETS": "Maintenance Tickets",
+      "MODAL_TITLE": "Report Maintenance Issue",
+      "TICKETS_MODAL_TITLE": "Maintenance Tickets — Property #{{ id }}",
+      "MODAL_CLOSE": "Close modal",
+      "TICKET_SUBMITTED": "Maintenance ticket #{{ id }} has been submitted for this property.",
+      "VIEW_MY_TICKETS": "View My Tickets",
+      "DISMISS_BANNER": "Dismiss confirmation"
+    },
+    "LIST": {
+      "TITLE": "Maintenance Tickets",
+      "SUBTITLE_TENANT": "Track maintenance requests you have submitted and review status updates.",
+      "SUBTITLE_MANAGER": "Review, filter, and assign maintenance tickets across your managed properties.",
+      "SUBTITLE_STAFF": "Work through maintenance tickets assigned to you and update progress.",
+      "SUBTITLE_ADMIN": "Oversee and coordinate maintenance tickets across all properties.",
+      "PROPERTY_SCOPED_BADGE": "Property #{{ id }}",
+      "LOADING": "Loading maintenance tickets...",
+      "NO_STAFF_AVAILABLE": "No enabled maintenance staff available for assignment.",
+      "NO_ALTERNATE_STAFF": "No other enabled maintenance staff available for reassignment.",
+      "STAFF_LOAD_FAILED": "Could not load assignable maintenance staff list.",
+      "PREFERRED_VISIT_TIME": "Preferred visit:",
+      "EMPTY_TITLE": "No maintenance tickets found",
+      "EMPTY_DESCRIPTION": "No tickets match your current filters or visibility scope.",
+      "FILTERS": {
+        "PROPERTY_ID": "Property ID",
+        "PROPERTY_ID_PLACEHOLDER": "e.g. 50",
+        "INVALID_PROPERTY_ID": "Enter a positive whole number.",
+        "STATUS": "Status",
+        "STATUS_ALL": "All Statuses",
+        "PRIORITY": "Priority",
+        "PRIORITY_ALL": "All Priorities",
+        "CATEGORY": "Category",
+        "CATEGORY_ALL": "All Categories",
+        "SORT_BY": "Sort By",
+        "SORT_DIR": "Direction",
+        "RESET": "Reset Filters"
+      },
+      "COLUMNS": {
+        "PROPERTY": "Property",
+        "ASSIGNEE": "Assigned Staff",
+        "CREATED_AT": "Created",
+        "UNASSIGNED": "Unassigned"
+      },
+      "ACTIONS": {
+        "SELECT_STAFF": "Select staff...",
+        "CONFIRM_ASSIGN": "Assign",
+        "CONFIRM_REASSIGN": "Reassign",
+        "START": "Start Work",
+        "RESOLVE": "Mark Resolved",
+        "VIEW_HISTORY": "View History",
+        "DISMISS": "Dismiss"
+      },
+      "PAGINATION": {
+        "PREVIOUS": "Previous",
+        "NEXT": "Next",
+        "SUMMARY": "Page {{ page }} of {{ totalPages }} ({{ total }} tickets)"
+      },
+      "TOASTS": {
+        "ASSIGNED": "Ticket #{{ id }} assigned successfully.",
+        "REASSIGNED": "Ticket #{{ id }} reassigned successfully.",
+        "STARTED": "Ticket #{{ id }} is now in progress.",
+        "RESOLVED": "Ticket #{{ id }} has been marked as resolved."
+      }
+    },
+    "HISTORY": {
+      "TITLE": "Status History",
+      "SUBTITLE": "Ticket #{{ id }} audit timeline",
+      "LOADING": "Loading ticket history...",
+      "EMPTY": "No status history entries recorded yet.",
+      "CREATED": "Created",
+      "REASSIGNED": "Reassigned",
+      "ASSIGNED_STAFF_LABEL": "Assigned staff",
+      "CHANGED_BY_LABEL": "Changed by",
+      "RETRY": "Retry",
+      "CLOSE": "Close history panel",
+      "ARROW": "→",
+      "ERRORS": {
+        "FORBIDDEN_403": "You do not have permission to view this ticket's history.",
+        "NOT_FOUND_404": "This maintenance ticket was not found.",
+        "GENERIC": "Could not load ticket history. Please try again."
+      }
+    },
+    "ERRORS": {
+      "NO_ACTIVE_CONTRACT": "You need an active rental contract on this property to submit a maintenance ticket.",
+      "VALIDATION_400": "Please check the submitted details and try again.",
+      "UNAUTHORIZED_401": "Please sign in to access maintenance tickets.",
+      "FORBIDDEN_403": "You do not have permission to perform this action.",
+      "NOT_FOUND_404": "The requested maintenance ticket or staff member was not found.",
+      "CONFLICT_409": "This ticket status cannot be changed as requested.",
+      "LOAD_FAILED": "Could not load maintenance tickets. Please try again.",
+      "ACTION_FAILED": "Could not update the maintenance ticket. Please try again.",
+      "GENERIC": "Something went wrong while processing your request. Please try again."
     }
   }
 }

@@ -1,6 +1,8 @@
 import { TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { Observable } from 'rxjs';
+import { AdminUserResponse } from '../models/admin-user.models';
 import { AdminUserService } from './admin-user.service';
 
 describe('AdminUserService (SCRUM-69)', () => {
@@ -61,5 +63,25 @@ describe('AdminUserService (SCRUM-69)', () => {
     const req = http.expectOne('/api/admin/users/5/roles/ADMIN');
     expect(req.request.method).toBe('DELETE');
     req.flush({});
+  });
+
+  it('createStaff POSTs only the staff account fields to /api/admin/users', () => {
+    const payload = {
+      username: 'staff_one',
+      email: 'staff_one@sakan.test',
+      phone: '+201012345678',
+      password: 'StaffPass123'
+    };
+    const api = service as unknown as {
+      createStaff(request: typeof payload): Observable<AdminUserResponse>;
+    };
+
+    api.createStaff(payload).subscribe();
+
+    const req = http.expectOne('/api/admin/users');
+    expect(req.request.method).toBe('POST');
+    expect(req.request.body).toEqual(payload);
+    req.flush({ id: 9, username: payload.username, email: payload.email, phone: payload.phone,
+      roles: ['MAINTENANCE_STAFF'], enabled: true, seededAdmin: false, authProvider: 'LOCAL' });
   });
 });

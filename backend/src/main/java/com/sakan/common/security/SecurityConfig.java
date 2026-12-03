@@ -1,8 +1,13 @@
 package com.sakan.common.security;
+import com.sakan.auth.security.GoogleOAuthFailureHandler;
+import com.sakan.auth.security.GoogleOAuthSuccessHandler;
 import com.sakan.common.config.AdminSeedProperties;
 import com.sakan.common.config.JwtProperties;
 import java.nio.charset.StandardCharsets;
+import java.util.Arrays;
+import java.util.List;
 import javax.crypto.spec.SecretKeySpec;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -19,8 +24,9 @@ import org.springframework.security.oauth2.jwt.NimbusJwtDecoder;
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationConverter;
 import org.springframework.security.oauth2.server.resource.authentication.JwtGrantedAuthoritiesConverter;
 import org.springframework.security.web.SecurityFilterChain;
-import com.sakan.auth.security.GoogleOAuthSuccessHandler;
-import com.sakan.auth.security.GoogleOAuthFailureHandler;
+import org.springframework.web.cors.CorsConfiguration;
+import org.springframework.web.cors.CorsConfigurationSource;
+import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 
 @Configuration
 @EnableWebSecurity
@@ -34,10 +40,12 @@ public class SecurityConfig {
                                                    RestAuthenticationEntryPoint entryPoint,
                                                    RestAccessDeniedHandler accessDeniedHandler,
                                                    JwtAuthenticationConverter jwtAuthenticationConverter,
+                                                   CorsConfigurationSource corsConfigurationSource,
                                                    GoogleOAuthSuccessHandler googleOAuthSuccessHandler,
                                                    GoogleOAuthFailureHandler googleOAuthFailureHandler) throws Exception {
         http
             .csrf(csrf -> csrf.disable())
+            .cors(cors -> cors.configurationSource(corsConfigurationSource))
             .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
             .exceptionHandling(ex -> ex
                 .authenticationEntryPoint(entryPoint)
@@ -46,6 +54,7 @@ public class SecurityConfig {
                 // --- public ---
                 .requestMatchers(HttpMethod.POST, "/api/auth/register", "/api/auth/login", "/api/auth/admin/login").permitAll()
                 .requestMatchers(HttpMethod.POST, "/api/auth/google/exchange", "/api/auth/google/complete").permitAll()
+                .requestMatchers(HttpMethod.POST, "/api/leads").permitAll()
                 .requestMatchers("/oauth2/**", "/login/oauth2/**").permitAll()
                 .requestMatchers(HttpMethod.GET, "/api/property-images/**").permitAll()
                 .requestMatchers(HttpMethod.GET, "/api/locations/governorates", "/api/locations/cities",
@@ -68,6 +77,14 @@ public class SecurityConfig {
                 .requestMatchers(HttpMethod.GET, "/api/viewings/my").hasAnyRole("BUYER_TENANT", "OWNER", "AGENT")
                 .requestMatchers(HttpMethod.PATCH, "/api/viewings/*/confirm", "/api/viewings/*/complete").hasAnyRole("OWNER", "AGENT")
                 .requestMatchers(HttpMethod.PATCH, "/api/viewings/*/cancel").hasAnyRole("BUYER_TENANT", "OWNER", "AGENT")
+                .requestMatchers(HttpMethod.POST, "/api/maintenance/tickets").hasRole("BUYER_TENANT")
+                .requestMatchers(HttpMethod.GET, "/api/maintenance/staff").hasAnyRole("OWNER", "AGENT", "ADMIN")
+                .requestMatchers(HttpMethod.GET, "/api/maintenance/tickets", "/api/maintenance/tickets/*", "/api/maintenance/tickets/*/history")
+                        .hasAnyRole("BUYER_TENANT", "OWNER", "AGENT", "MAINTENANCE_STAFF", "ADMIN")
+                .requestMatchers(HttpMethod.PATCH, "/api/maintenance/tickets/*/assign").hasAnyRole("OWNER", "AGENT", "ADMIN")
+                .requestMatchers(HttpMethod.PATCH, "/api/maintenance/tickets/*/start", "/api/maintenance/tickets/*/resolve").hasRole("MAINTENANCE_STAFF")
+                .requestMatchers(HttpMethod.GET, "/api/leads").hasAnyRole("OWNER", "AGENT")
+                .requestMatchers(HttpMethod.PATCH, "/api/leads/*/status").hasAnyRole("OWNER", "AGENT")
 
                 // --- public reads: exact patterns instead of GET /api/properties/** ---
                 .requestMatchers(HttpMethod.GET, "/api/properties", "/api/properties/*", "/api/properties/*/images").permitAll()
@@ -85,6 +102,30 @@ public class SecurityConfig {
                 .failureHandler(googleOAuthFailureHandler));
 
         return http.build();
+    }
+
+    /** Exact origins are supplied as a comma-separated environment-backed allow-list. */
+    @Bean
+    public CorsConfigurationSource corsConfigurationSource(
+            @Value("${app.cors.allowed-origins:http://localhost:4200}") String configuredOrigins) {
+        List<String> allowedOrigins = Arrays.stream(configuredOrigins.split(","))
+                .map(String::trim)
+                .filter(origin -> !origin.isEmpty())
+                .distinct()
+                .toList();
+        if (allowedOrigins.isEmpty() || allowedOrigins.contains("*")) {
+            throw new IllegalArgumentException("CORS_ALLOWED_ORIGINS must contain one or more exact origins");
+        }
+
+        CorsConfiguration configuration = new CorsConfiguration();
+        configuration.setAllowedOrigins(allowedOrigins);
+        configuration.setAllowedMethods(List.of("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"));
+        configuration.setAllowedHeaders(List.of("Authorization", "Content-Type", "Accept", "X-Requested-With"));
+        configuration.setMaxAge(3600L);
+
+        UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
+        source.registerCorsConfiguration("/api/**", configuration);
+        return source;
     }
 
     @Bean

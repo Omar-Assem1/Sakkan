@@ -1,0 +1,51 @@
+digraph OfferNegotiationUseCases {
+  graph [
+    label="SKN-40 — Accept, Reject, and Counter Offers",
+    labelloc=t,
+    fontsize=22,
+    fontname="Arial",
+    bgcolor="white",
+    pad=0.35,
+    nodesep=0.55,
+    ranksep=0.65,
+    splines=true
+  ];
+  node [fontname="Arial", fontsize=11, color="#334155"];
+  edge [fontname="Arial", fontsize=9, color="#64748b", arrowsize=0.7];
+
+  buyer [shape=plaintext, label="Buyer / Tenant"];
+  manager [shape=plaintext, label="Listing Owner / Agent"];
+  system [shape=plaintext, label="Offer Expiry Scheduler"];
+
+  subgraph cluster_sakan {
+    label="Sakan — Offers and Negotiation";
+    color="#94a3b8";
+    style="rounded";
+    penwidth=1.2;
+    margin=22;
+
+    view [shape=ellipse, style=filled, fillcolor="#f1f5f9", label="View sent and received offers"];
+    counter [shape=ellipse, style=filled, fillcolor="#fef3c7", label="Counter a pending offer"];
+    accept_pending [shape=ellipse, style=filled, fillcolor="#dcfce7", label="Accept a pending offer"];
+    reject_pending [shape=ellipse, style=filled, fillcolor="#fee2e2", label="Reject a pending offer"];
+    accept_counter [shape=ellipse, style=filled, fillcolor="#dcfce7", label="Accept a counter-offer"];
+    reject_counter [shape=ellipse, style=filled, fillcolor="#fee2e2", label="Reject a counter-offer"];
+    expire [shape=ellipse, style=filled, fillcolor="#e2e8f0", label="Expire an overdue offer"];
+    validate [shape=note, style=filled, fillcolor="#f8fafc", label="Enforce offer state transitions\nand party authorization"];
+  }
+
+  buyer -> view;
+  manager -> view;
+  manager -> counter;
+  manager -> accept_pending;
+  manager -> reject_pending;
+  buyer -> accept_counter;
+  buyer -> reject_counter;
+  system -> expire;
+  counter -> validate [style=dashed, label="verify PENDING; set COUNTERED"];
+  accept_pending -> validate [style=dashed, label="verify PENDING"];
+  reject_pending -> validate [style=dashed, label="verify PENDING"];
+  accept_counter -> validate [style=dashed, label="verify COUNTERED"];
+  reject_counter -> validate [style=dashed, label="verify COUNTERED"];
+  expire -> validate [style=dashed, label="verify active status"];
+}

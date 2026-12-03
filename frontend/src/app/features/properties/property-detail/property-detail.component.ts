@@ -13,9 +13,14 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { LanguageService } from '../../../core/services/language.service';
 import { TokenStorageService } from '../../../core/services/token-storage.service';
+import { OfferService } from '../../offers/services/offer.service';
+import { LeadService } from '../../leads/services/lead.service';
 import { ViewingSlot } from '../../viewings/models/viewing-slot.model';
 import { ViewingSlotService } from '../../viewings/services/viewing-slot.service';
 import { ViewingService } from '../../viewings/services/viewing.service';
+import { MaintenanceTicketResponse } from '../../maintenance/models/maintenance.model';
+import { MaintenanceTicketsComponent } from '../../maintenance/maintenance-tickets/maintenance-tickets.component';
+import { SubmitTicketFormComponent } from '../../maintenance/submit-ticket-form/submit-ticket-form.component';
 import {
   AmenityDto,
   LocationNode,
@@ -29,7 +34,18 @@ import { PropertyService } from '../services/property.service';
   selector: 'app-property-detail',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [CommonModule, DatePipe, FormsModule, RouterLink, TranslocoPipe],
+  imports: [
+    CommonModule,
+    DatePipe,
+    FormsModule,
+    RouterLink,
+    TranslocoPipe,
+    MaintenanceTicketsComponent,
+    SubmitTicketFormComponent,
+  ],
+  host: {
+    '(document:keydown.escape)': 'closeMaintenanceModals()',
+  },
   template: `
     <div class="mx-auto max-w-6xl space-y-6 py-4 text-start">
       <!-- Top Breadcrumb & Owner Actions -->
@@ -119,6 +135,36 @@ import { PropertyService } from '../services/property.service';
           class="rounded-xl bg-rose-50 p-4 text-sm font-medium text-rose-800 ring-1 ring-rose-200 dark:bg-rose-950/50 dark:text-rose-200 dark:ring-rose-800/80"
         >
           {{ statusErrorKey()! | transloco }}
+        </div>
+      }
+
+      @if (createdMaintenanceTicket(); as createdTicket) {
+        <div
+          role="status"
+          data-testid="detail-maintenance-success"
+          class="flex flex-wrap items-center justify-between gap-3 rounded-xl border-s-4 border-emerald-600 bg-emerald-50 ps-4 pe-4 py-3 text-sm font-medium text-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-200"
+        >
+          <span>
+            {{ 'MAINTENANCE.PROPERTY_ENTRY.TICKET_SUBMITTED' | transloco: { id: createdTicket.id } }}
+          </span>
+          <div class="flex items-center gap-3">
+            <a
+              routerLink="/maintenance"
+              data-testid="detail-maintenance-view-link"
+              class="font-bold text-emerald-700 underline hover:text-emerald-800 dark:text-emerald-300"
+            >
+              {{ 'MAINTENANCE.PROPERTY_ENTRY.VIEW_MY_TICKETS' | transloco }}
+            </a>
+            <button
+              type="button"
+              data-testid="detail-maintenance-success-dismiss"
+              [attr.aria-label]="'MAINTENANCE.PROPERTY_ENTRY.DISMISS_BANNER' | transloco"
+              (click)="createdMaintenanceTicket.set(null)"
+              class="cursor-pointer rounded-md ps-2 pe-2 py-1 text-xs font-semibold text-emerald-700 transition hover:bg-emerald-100 dark:text-emerald-200 dark:hover:bg-emerald-900/60"
+            >
+              ✕
+            </button>
+          </div>
         </div>
       }
 
@@ -258,8 +304,8 @@ import { PropertyService } from '../services/property.service';
           <!-- Left / Start 2 Columns: Overview, Specs, Description, Amenities -->
           <div
             class="space-y-6"
-            [class.lg:col-span-2]="canManageProperty() || canRequestViewing()"
-            [class.lg:col-span-3]="!canManageProperty() && !canRequestViewing()"
+            [class.lg:col-span-2]="canManageProperty() || canRequestViewing() || canViewMaintenanceTickets()"
+            [class.lg:col-span-3]="!canManageProperty() && !canRequestViewing() && !canViewMaintenanceTickets()"
           >
             <!-- Title, Location & Price Card -->
             <section
@@ -443,6 +489,17 @@ import { PropertyService } from '../services/property.service';
                   </a>
                 }
 
+                @if (canViewMaintenanceTickets()) {
+                  <button
+                    type="button"
+                    (click)="openTicketsModal()"
+                    data-testid="detail-view-tickets-btn"
+                    class="mt-3 w-full cursor-pointer rounded-xl border border-slate-300 bg-white py-2.5 ps-4 pe-4 text-sm font-semibold text-slate-800 shadow-2xs transition hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:hover:bg-slate-700"
+                  >
+                    {{ 'MAINTENANCE.PROPERTY_ENTRY.VIEW_TICKETS' | transloco }}
+                  </button>
+                }
+
                 <div class="mt-4 border-t border-slate-100 pt-4 text-center dark:border-slate-800">
                   <a
                     routerLink="/viewings"
@@ -458,6 +515,28 @@ import { PropertyService } from '../services/property.service';
               <div
                 class="rounded-2xl border border-slate-200 bg-white p-6 shadow-2xs dark:border-slate-800 dark:bg-slate-900"
               >
+                @if (canSubmitOffer() && prop.status === 'PUBLISHED') {
+                  <form data-testid="detail-offer-form" class="mb-6 space-y-3 border-b border-slate-100 pb-5 dark:border-slate-800" (ngSubmit)="submitOffer()">
+                    <h2 class="text-lg font-bold text-slate-900 dark:text-slate-100">{{ 'OFFERS.MAKE_TITLE' | transloco }}</h2>
+                    <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300">{{ 'OFFERS.AMOUNT' | transloco }}
+                      <input type="number" name="offerAmount" min="0.01" step="0.01" required [ngModel]="offerAmount()" (ngModelChange)="offerAmount.set($event)" class="mt-1 w-full rounded-lg border border-slate-300 bg-white p-2 text-sm dark:border-slate-700 dark:bg-slate-800" />
+                    </label>
+                    <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300">{{ 'OFFERS.CURRENCY' | transloco }}
+                      <select name="offerCurrency" [ngModel]="offerCurrency()" (ngModelChange)="offerCurrency.set($event)" class="mt-1 w-full rounded-lg border border-slate-300 bg-white p-2 text-sm dark:border-slate-700 dark:bg-slate-800">
+                        <option value="EGP">EGP</option><option value="USD">USD</option>
+                      </select>
+                    </label>
+                    <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300">{{ 'OFFERS.MESSAGE' | transloco }}
+                      <textarea name="offerMessage" maxlength="1000" rows="2" [ngModel]="offerMessage()" (ngModelChange)="offerMessage.set($event)" class="mt-1 w-full rounded-lg border border-slate-300 bg-white p-2 text-sm dark:border-slate-700 dark:bg-slate-800"></textarea>
+                    </label>
+                    <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300">{{ 'OFFERS.EXPIRY' | transloco }}
+                      <input type="datetime-local" name="offerExpiry" [min]="minExpiry" [ngModel]="offerExpiry()" (ngModelChange)="offerExpiry.set($event)" class="mt-1 w-full rounded-lg border border-slate-300 bg-white p-2 text-sm dark:border-slate-700 dark:bg-slate-800" />
+                    </label>
+                    @if (offerError()) { <p role="alert" class="text-xs text-rose-700">{{ offerError()! | transloco }}</p> }
+                    @if (offerSent()) { <p role="status" class="text-xs text-emerald-700">{{ 'OFFERS.SUBMITTED' | transloco }}</p> }
+                    <button type="submit" [disabled]="submittingOffer() || offerAmount() === null || offerAmount()! <= 0" class="w-full rounded-xl bg-emerald-600 px-4 py-2.5 text-sm font-semibold text-white disabled:opacity-50">{{ 'OFFERS.SUBMIT' | transloco }}</button>
+                  </form>
+                }
                 <h2 class="text-lg font-bold text-slate-900 dark:text-slate-100">
                   {{ 'VIEWINGS.REQUEST.TITLE' | transloco }}
                 </h2>
@@ -549,6 +628,54 @@ import { PropertyService } from '../services/property.service';
                   </button>
                 }
 
+                <button
+                  type="button"
+                  (click)="contactViaWhatsApp()"
+                  [disabled]="submittingLead() || isContactUnavailable()"
+                  data-testid="detail-whatsapp-btn"
+                  class="mt-4 w-full rounded-xl bg-green-600 py-2.5 ps-4 pe-4 text-sm font-semibold text-white shadow-2xs transition hover:bg-green-700 disabled:cursor-not-allowed disabled:opacity-50"
+                >
+                  {{ (submittingLead() ? 'PROPERTY.DETAIL.OPENING_WHATSAPP' : 'PROPERTY.DETAIL.CONTACT_WHATSAPP') | transloco }}
+                </button>
+                @if (prop.contactPhone) {
+                  <p data-testid="detail-contact-phone" class="mt-2 text-center text-xs text-slate-600 dark:text-slate-300" dir="ltr">
+                    {{ prop.contactPhone }}
+                  </p>
+                }
+                @if (isContactUnavailable()) {
+                  <p data-testid="detail-contact-unavailable" class="mt-2 text-center text-xs text-slate-500 dark:text-slate-400">
+                    {{ 'PROPERTY.DETAIL.CONTACT_UNAVAILABLE' | transloco }}
+                  </p>
+                }
+                @if (leadError()) {
+                  <p role="alert" data-testid="detail-lead-error" class="mt-2 text-xs text-rose-700 dark:text-rose-300">
+                    {{ 'PROPERTY.DETAIL.WHATSAPP_ERROR' | transloco }}
+                  </p>
+                }
+
+                @if (canReportMaintenance()) {
+                  <button
+                    type="button"
+                    (click)="openMaintenanceModal()"
+                    data-testid="detail-report-maintenance-btn"
+                    class="mt-3 w-full cursor-pointer rounded-xl border border-emerald-600 bg-white py-2.5 ps-4 pe-4 text-sm font-semibold text-emerald-700 shadow-2xs transition hover:bg-emerald-50 dark:border-emerald-500 dark:bg-slate-900 dark:text-emerald-300 dark:hover:bg-emerald-950/50"
+                  >
+                    {{ 'MAINTENANCE.PROPERTY_ENTRY.REPORT_ISSUE' | transloco }}
+                  </button>
+                }
+
+                @if (canViewMaintenanceTickets()) {
+                  <button
+                    type="button"
+                    (click)="openTicketsModal()"
+                    data-testid="detail-view-tickets-btn"
+                    class="mt-3 w-full cursor-pointer rounded-xl border border-slate-300 bg-white py-2.5 ps-4 pe-4 text-sm font-semibold text-slate-800 shadow-2xs transition hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:hover:bg-slate-700"
+                  >
+                    {{ 'MAINTENANCE.PROPERTY_ENTRY.VIEW_TICKETS' | transloco }}
+                  </button>
+                }
+
+
                 <div class="mt-4 border-t border-slate-100 pt-4 text-center dark:border-slate-800">
                   <a
                     [routerLink]="['/viewings/request', prop.id]"
@@ -559,7 +686,107 @@ import { PropertyService } from '../services/property.service';
                 </div>
               </div>
             </aside>
+          } @else if (canViewMaintenanceTickets()) {
+            <aside class="space-y-6 lg:col-span-1" data-testid="admin-maintenance-panel">
+              <div
+                class="rounded-2xl border border-slate-200 bg-white p-6 shadow-2xs dark:border-slate-800 dark:bg-slate-900"
+              >
+                <h2 class="text-lg font-bold text-slate-900 dark:text-slate-100">
+                  {{ 'MAINTENANCE.PROPERTY_ENTRY.VIEW_TICKETS' | transloco }}
+                </h2>
+                <button
+                  type="button"
+                  (click)="openTicketsModal()"
+                  data-testid="detail-view-tickets-btn"
+                  class="mt-4 w-full cursor-pointer rounded-xl bg-emerald-600 py-2.5 ps-4 pe-4 text-sm font-semibold text-white shadow-2xs transition hover:bg-emerald-700 dark:hover:bg-emerald-500"
+                >
+                  {{ 'MAINTENANCE.PROPERTY_ENTRY.VIEW_TICKETS' | transloco }}
+                </button>
+              </div>
+            </aside>
           }
+        </div>
+      }
+
+      @if (maintenanceModalOpen() && property(); as prop) {
+        <div
+          data-testid="maintenance-modal-backdrop"
+          (click)="onMaintenanceBackdropClick($event)"
+          class="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4 backdrop-blur-xs"
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="maintenance-modal-title"
+            data-testid="maintenance-modal-dialog"
+            class="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-2xl border border-slate-200 bg-white p-6 text-start shadow-xl dark:border-slate-800 dark:bg-slate-900"
+          >
+            <div class="flex items-center justify-between gap-3 border-b border-slate-200 pb-4 dark:border-slate-800">
+              <h2
+                id="maintenance-modal-title"
+                class="text-lg font-bold text-slate-900 dark:text-slate-100"
+              >
+                {{ 'MAINTENANCE.PROPERTY_ENTRY.MODAL_TITLE' | transloco }}
+              </h2>
+              <button
+                type="button"
+                data-testid="maintenance-modal-close-btn"
+                [attr.aria-label]="'MAINTENANCE.PROPERTY_ENTRY.MODAL_CLOSE' | transloco"
+                (click)="closeMaintenanceModal()"
+                class="cursor-pointer rounded-lg ps-2.5 pe-2.5 py-1.5 text-sm font-semibold text-slate-500 transition hover:bg-slate-100 hover:text-slate-800 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-100"
+              >
+                ✕
+              </button>
+            </div>
+            <div class="pt-4">
+              <app-submit-ticket-form
+                [propertyIdInput]="prop.id"
+                [embedded]="true"
+                (ticketCreated)="onMaintenanceTicketCreated($event)"
+                (cancelled)="closeMaintenanceModal()"
+              />
+            </div>
+          </div>
+        </div>
+      }
+      @if (ticketsModalOpen() && property(); as prop) {
+        <div
+          data-testid="tickets-modal-backdrop"
+          (click)="onTicketsBackdropClick($event)"
+          class="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4 backdrop-blur-xs"
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="tickets-modal-title"
+            data-testid="tickets-modal-dialog"
+            class="max-h-[90vh] w-full max-w-5xl overflow-y-auto rounded-2xl border border-slate-200 bg-white p-6 text-start shadow-xl dark:border-slate-800 dark:bg-slate-900"
+          >
+            <div class="flex items-center justify-between gap-3 border-b border-slate-200 pb-4 dark:border-slate-800">
+              <h2
+                id="tickets-modal-title"
+                class="text-lg font-bold text-slate-900 dark:text-slate-100"
+              >
+                {{ 'MAINTENANCE.PROPERTY_ENTRY.TICKETS_MODAL_TITLE' | transloco: { id: prop.id } }}
+              </h2>
+              <button
+                type="button"
+                data-testid="tickets-modal-close-btn"
+                [attr.aria-label]="'MAINTENANCE.PROPERTY_ENTRY.MODAL_CLOSE' | transloco"
+                (click)="closeTicketsModal()"
+                class="cursor-pointer rounded-lg ps-2.5 pe-2.5 py-1.5 text-sm font-semibold text-slate-500 transition hover:bg-slate-100 hover:text-slate-800 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-100"
+              >
+                ✕
+              </button>
+            </div>
+            <div class="pt-4">
+              <app-maintenance-tickets
+                [propertyIdInput]="prop.id"
+                [embedded]="true"
+                (requestNewTicket)="switchFromTicketsToSubmitModal()"
+              />
+            </div>
+          </div>
         </div>
       }
     </div>
@@ -572,6 +799,8 @@ export class PropertyDetailComponent implements OnInit {
   private readonly imageService = inject(PropertyImageService);
   private readonly slotService = inject(ViewingSlotService);
   private readonly viewingService = inject(ViewingService);
+  private readonly offerService = inject(OfferService);
+  private readonly leadService = inject(LeadService);
   private readonly tokenStorage = inject(TokenStorageService);
   private readonly languageService = inject(LanguageService);
 
@@ -593,6 +822,41 @@ export class PropertyDetailComponent implements OnInit {
   readonly submittingBooking = signal(false);
   readonly bookingSuccess = signal(false);
   readonly bookingErrorKey = signal<string | null>(null);
+  readonly offerAmount = signal<number | null>(null);
+  readonly offerCurrency = signal<'EGP' | 'USD'>('EGP');
+  readonly offerMessage = signal('');
+  readonly offerExpiry = signal('');
+  readonly minExpiry = toLocalDateTimeInput(new Date(Date.now() + 60_000));
+  readonly submittingOffer = signal(false);
+  readonly offerSent = signal(false);
+  readonly offerError = signal<string | null>(null);
+  readonly submittingLead = signal(false);
+  readonly leadError = signal(false);
+  readonly maintenanceModalOpen = signal(false);
+  readonly ticketsModalOpen = signal(false);
+  readonly createdMaintenanceTicket = signal<MaintenanceTicketResponse | null>(null);
+
+  readonly isContactUnavailable = computed(() => {
+    const prop = this.property();
+    return prop != null && 'contactPhone' in prop && !prop.contactPhone;
+  });
+
+  contactViaWhatsApp(): void {
+    const property = this.property();
+    if (!property || this.submittingLead()) return;
+    this.submittingLead.set(true);
+    this.leadError.set(false);
+    this.leadService.recordWhatsAppLead(property.id).subscribe({
+      next: (lead) => {
+        this.submittingLead.set(false);
+        window.location.assign(lead.whatsappUrl);
+      },
+      error: () => {
+        this.submittingLead.set(false);
+        this.leadError.set(true);
+      },
+    });
+  }
 
   readonly isRtl = computed(() => this.languageService.currentLang() === 'ar');
 
@@ -617,6 +881,91 @@ export class PropertyDetailComponent implements OnInit {
     if (this.canManageProperty()) return false;
     return this.tokenStorage.hasRole('BUYER_TENANT', 'OWNER', 'AGENT');
   });
+
+  readonly canSubmitOffer = computed(() => this.tokenStorage.hasRole('BUYER_TENANT') && !this.canManageProperty());
+
+  readonly canReportMaintenance = computed(() => {
+    const prop = this.property();
+    return (
+      prop?.purpose === 'RENT' &&
+      this.tokenStorage.isAuthenticated() &&
+      this.tokenStorage.hasRole('BUYER_TENANT') &&
+      !this.canManageProperty()
+    );
+  });
+
+  readonly canViewMaintenanceTickets = computed(() => {
+    const prop = this.property();
+    if (!prop || !this.tokenStorage.isAuthenticated()) {
+      return false;
+    }
+    return (
+      this.canManageProperty() ||
+      this.tokenStorage.hasRole('ADMIN') ||
+      (prop.purpose === 'RENT' && this.tokenStorage.hasRole('BUYER_TENANT'))
+    );
+  });
+
+  openMaintenanceModal(): void {
+    this.maintenanceModalOpen.set(true);
+  }
+
+  closeMaintenanceModal(): void {
+    this.maintenanceModalOpen.set(false);
+  }
+
+  openTicketsModal(): void {
+    this.ticketsModalOpen.set(true);
+  }
+
+  closeTicketsModal(): void {
+    this.ticketsModalOpen.set(false);
+  }
+
+  closeMaintenanceModals(): void {
+    this.maintenanceModalOpen.set(false);
+    this.ticketsModalOpen.set(false);
+  }
+
+  switchFromTicketsToSubmitModal(): void {
+    this.ticketsModalOpen.set(false);
+    this.maintenanceModalOpen.set(true);
+  }
+
+  onMaintenanceBackdropClick(event: MouseEvent): void {
+    if (event.target === event.currentTarget) {
+      this.closeMaintenanceModal();
+    }
+  }
+
+  onTicketsBackdropClick(event: MouseEvent): void {
+    if (event.target === event.currentTarget) {
+      this.closeTicketsModal();
+    }
+  }
+
+  onMaintenanceTicketCreated(ticket: MaintenanceTicketResponse): void {
+    this.maintenanceModalOpen.set(false);
+    this.createdMaintenanceTicket.set(ticket);
+  }
+
+  submitOffer(): void {
+    const prop = this.property();
+    const amount = Number(this.offerAmount());
+    if (!prop || !Number.isFinite(amount) || amount <= 0 || this.submittingOffer()) return;
+    this.offerError.set(null);
+    this.offerSent.set(false);
+    const expiry = this.offerExpiry();
+    if (expiry && new Date(expiry).getTime() <= Date.now()) {
+      this.offerError.set('OFFERS.ERRORS.EXPIRY');
+      return;
+    }
+    this.submittingOffer.set(true);
+    this.offerService.createOffer(prop.id, amount, this.offerCurrency(), this.offerMessage().trim(), expiry ? new Date(expiry).toISOString() : undefined).subscribe({
+      next: () => { this.submittingOffer.set(false); this.offerSent.set(true); this.offerMessage.set(''); },
+      error: (err: HttpErrorResponse) => { this.submittingOffer.set(false); this.offerError.set(err.status === 409 ? 'OFFERS.ERRORS.CONFLICT' : err.status === 403 ? 'OFFERS.ERRORS.FORBIDDEN' : 'OFFERS.ERRORS.SUBMIT'); },
+    });
+  }
 
   readonly propertyTypeName = computed(() => {
     const prop = this.property();
@@ -670,6 +1019,9 @@ export class PropertyDetailComponent implements OnInit {
     this.propertyService.getProperty(id).subscribe({
       next: (prop) => {
         this.property.set(prop);
+        if (prop.images && prop.images.length > 0) {
+          this.images.set(prop.images);
+        }
         this.loading.set(false);
       },
       error: () => {
@@ -770,4 +1122,9 @@ export class PropertyDetailComponent implements OnInit {
       },
     });
   }
+}
+
+function toLocalDateTimeInput(value: Date): string {
+  const local = new Date(value.getTime() - value.getTimezoneOffset() * 60_000);
+  return local.toISOString().slice(0, 16);
 }

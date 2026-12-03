@@ -26,6 +26,7 @@ describe('NavbarComponent', () => {
                 LISTINGS: 'Listings',
                 VIEWINGS: 'Viewings',
                 MY_PROPERTIES: 'My Properties',
+                MAINTENANCE: 'Maintenance',
                 ADMIN: 'Admin',
                 LOGIN: 'Sign In',
                 LOGOUT: 'Sign Out',
@@ -41,6 +42,7 @@ describe('NavbarComponent', () => {
                 LISTINGS: 'العقارات',
                 VIEWINGS: 'المعاينات',
                 MY_PROPERTIES: 'عقاراتي',
+                MAINTENANCE: 'الصيانة',
                 ADMIN: 'الإدارة',
                 LOGIN: 'تسجيل الدخول',
                 LOGOUT: 'تسجيل الخروج',
@@ -132,6 +134,22 @@ describe('NavbarComponent', () => {
     fixture.detectChanges();
 
     expect(fixture.nativeElement.querySelector('[data-testid="nav-admin"]')).toBeTruthy();
+  });
+
+  it('should show maintenance link for all five authenticated roles including MAINTENANCE_STAFF and hide when signed out', () => {
+    expect(fixture.nativeElement.querySelector('[data-testid="nav-maintenance"]')).toBeNull();
+
+    tokenStorage.saveToken('user-jwt');
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('[data-testid="nav-maintenance"]')).toBeNull();
+
+    for (const role of ['BUYER_TENANT', 'OWNER', 'AGENT', 'MAINTENANCE_STAFF', 'ADMIN'] as const) {
+      tokenStorage.saveRole(role);
+      fixture.detectChanges();
+      const link = fixture.nativeElement.querySelector('[data-testid="nav-maintenance"]');
+      expect(link, role).toBeTruthy();
+      expect(link.getAttribute('href'), role).toBe('/maintenance');
+    }
   });
 
   it('should toggle language when the language switch button is clicked', () => {

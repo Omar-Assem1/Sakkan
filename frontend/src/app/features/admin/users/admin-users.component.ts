@@ -25,6 +25,9 @@ export class AdminUsersComponent {
   readonly selectedEnabled = signal<boolean | null>(null);
   readonly selectedSort = signal<string>('');
   readonly roleOptions = ROLES;
+  readonly isCreateStaffOpen = signal(false);
+  readonly isCreatingStaff = signal(false);
+  readonly createStaffMessage = signal<string | null>(null);
 
   constructor() { this.load(); }
 
@@ -48,6 +51,47 @@ export class AdminUsersComponent {
   previous(): void { if (this.currentPage() > 0) { this.currentPage.update((p) => p - 1); this.load(); } }
   next(): void { if (this.currentPage() + 1 < this.totalPages()) { this.currentPage.update((p) => p + 1); this.load(); } }
   hasRole(user: AdminUserResponse, role: AdminRole): boolean { return user.roles.includes(role); }
+
+  openCreateStaff(): void {
+    this.createStaffMessage.set(null);
+    this.isCreateStaffOpen.set(true);
+  }
+
+  closeCreateStaff(): void {
+    this.isCreateStaffOpen.set(false);
+    this.createStaffMessage.set(null);
+  }
+
+  createStaff(event: SubmitEvent): void {
+    event.preventDefault();
+    if (!(event.currentTarget instanceof HTMLFormElement) || this.isCreatingStaff()) return;
+    const form = event.currentTarget;
+    if (!form.reportValidity()) return;
+    const values = new FormData(form);
+    this.isCreatingStaff.set(true);
+    this.createStaffMessage.set(null);
+    this.errorMessage.set(null);
+    this.service.createStaff({
+      username: String(values.get('username') ?? '').trim(),
+      email: String(values.get('email') ?? '').trim(),
+      phone: String(values.get('phone') ?? '').trim(),
+      password: String(values.get('password') ?? '')
+    }).subscribe({
+      next: () => {
+        this.isCreatingStaff.set(false);
+        this.isCreateStaffOpen.set(false);
+        this.createStaffMessage.set('ADMIN_USERS.CREATE_STAFF.CREATED');
+        this.currentPage.set(0);
+        this.load();
+      },
+      error: (error: HttpErrorResponse) => {
+        this.isCreatingStaff.set(false);
+        this.createStaffMessage.set(error.status === 409
+          ? 'ADMIN_USERS.CREATE_STAFF.DUPLICATE'
+          : 'ADMIN_USERS.CREATE_STAFF.FAILED');
+      }
+    });
+  }
 
   toggle(user: AdminUserResponse, role: AdminRole): void {
     if (user.seededAdmin) return;

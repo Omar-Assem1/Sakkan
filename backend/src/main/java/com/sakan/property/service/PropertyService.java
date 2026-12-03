@@ -19,6 +19,8 @@ import org.springframework.transaction.annotation.Transactional;
 import com.sakan.common.exception.ForbiddenOperationException;
 import com.sakan.common.exception.InvalidStatusTransitionException;
 import com.sakan.common.exception.ResourceNotFoundException;
+import com.sakan.common.i18n.AcceptLanguageResolver;
+import com.sakan.common.i18n.LocalisedCatalogLookup;
 import com.sakan.common.response.PageResponse;
 import com.sakan.common.security.AuthenticatedUser;
 import com.sakan.common.statemachine.StatusTransitionService;
@@ -26,6 +28,7 @@ import com.sakan.common.statemachine.StatusTransitions;
 import com.sakan.property.domain.Property;
 import com.sakan.property.domain.PropertyImage;
 import com.sakan.property.domain.PropertyStatus;
+import com.sakan.property.dto.PropertyImageResponse;
 import com.sakan.property.dto.PropertyMapper;
 import com.sakan.property.dto.PropertyRequest;
 import com.sakan.property.dto.PropertyResponse;
@@ -33,6 +36,7 @@ import com.sakan.property.dto.PropertySearchCriteria;
 import com.sakan.property.dto.PropertySummaryResponse;
 import com.sakan.property.repository.PropertyImageRepository;
 import com.sakan.property.repository.PropertyRepository;
+import com.sakan.user.service.UserService;
 
 @Service
 @Transactional
@@ -51,6 +55,18 @@ public class PropertyService {
     private final PropertySortValidator sortValidator;
     private final StatusTransitionService statusTransitionService;
     private final PropertyImageRepository imageRepository;
+    private LocalisedCatalogLookup catalogLookup;
+    private UserService userService;
+
+    @Autowired(required = false)
+    public void setCatalogLookup(LocalisedCatalogLookup catalogLookup) {
+        this.catalogLookup = catalogLookup;
+    }
+
+    @Autowired(required = false)
+    public void setUserService(UserService userService) {
+        this.userService = userService;
+    }
 
     @Autowired
     public PropertyService(
@@ -124,12 +140,23 @@ public class PropertyService {
 
         Page<Property> pageResult = repository.findAll(spec, pageable);
         Map<Long, String> thumbnails = loadPrimaryThumbnails(pageResult.getContent());
+        boolean arabic = AcceptLanguageResolver.prefersArabicFromCurrentRequest();
+        Map<Long, String> locationNames = loadLocationNames(pageResult.getContent(), arabic);
+        Map<Long, List<String>> amenityNames = loadAmenityNames(pageResult.getContent(), arabic);
         return PageResponse.from(pageResult.map(property -> {
             PropertySummaryResponse summary = mapper.toSummaryResponse(property);
+            if (summary == null) {
+                return null;
+            }
             String thumbnailUrl = property.getId() != null ? thumbnails.get(property.getId()) : null;
-            return (summary != null && thumbnailUrl != null)
-                    ? PropertySummaryResponse.withThumbnailUrl(summary, thumbnailUrl)
-                    : summary;
+            if (thumbnailUrl != null) {
+                summary = PropertySummaryResponse.withThumbnailUrl(summary, thumbnailUrl);
+            }
+            String locName = property.getLocationId() != null ? locationNames.get(property.getLocationId()) : null;
+            List<String> amNames = property.getId() != null
+                    ? amenityNames.getOrDefault(property.getId(), List.of())
+                    : List.of();
+            return PropertySummaryResponse.withLocalisation(summary, locName, amNames);
         }));
     }
 
@@ -157,6 +184,14 @@ public class PropertyService {
                 .map(p -> new PropertyOwnership(p.getOwnerId(), p.getAgentId()));
     }
 
+    @Transactional(readOnly = true)
+    public List<Long> findManagedPropertyIds(Long userId) {
+        if (userId == null) {
+            return List.of();
+        }
+        return repository.findManagedPropertyIds(userId);
+    }
+
     @Transactional(readOnly = true, noRollbackFor = ResourceNotFoundException.class)
     public PropertyResponse getById(Long id, AuthenticatedUser viewer) {
         Property property = findOrThrow(id);
@@ -169,26 +204,44 @@ public class PropertyService {
         String thumbnailUrl = property.getId() != null
                 ? loadPrimaryThumbnails(List.of(property)).get(property.getId())
                 : null;
-        return (response != null && thumbnailUrl != null)
-                ? PropertyResponse.withThumbnailUrl(response, thumbnailUrl)
-                : response;
+        if (response != null && thumbnailUrl != null) {
+            response = PropertyResponse.withThumbnailUrl(response, thumbnailUrl);
+        }
+        response = localise(response, property);
+        if (response == null) {
+            return null;
+        }
+        List<PropertyImageResponse> images = loadImages(property.getId());
+        String contactPhone = resolveContactPhone(property);
+        return PropertyResponse.withDetails(response, images, contactPhone);
     }
 
     @Transactional(readOnly = true)
     public PageResponse<PropertyResponse> listMine(AuthenticatedUser actor, int page, int size) {
-        if (!actor.canManageListings()) {
+        if (actor == null || !actor.canManageListings()) {
             throw new ForbiddenOperationException("Only owners and agents have listings");
         }
         Pageable pageable = PageRequest.of(
                 Math.max(page, 0), clampSize(size), Sort.by(Sort.Direction.DESC, "updatedAt"));
         Page<Property> result = repository.findManagedBy(actor.id(), pageable);
         Map<Long, String> thumbnails = loadPrimaryThumbnails(result.getContent());
+        boolean arabic = AcceptLanguageResolver.prefersArabicFromCurrentRequest();
+        Map<Long, String> locationNames = loadLocationNames(result.getContent(), arabic);
+        Map<Long, List<String>> amenityNames = loadAmenityNames(result.getContent(), arabic);
         return PageResponse.from(result.map(property -> {
             PropertyResponse response = mapper.toResponse(property);
+            if (response == null) {
+                return null;
+            }
             String thumbnailUrl = property.getId() != null ? thumbnails.get(property.getId()) : null;
-            return (response != null && thumbnailUrl != null)
-                    ? PropertyResponse.withThumbnailUrl(response, thumbnailUrl)
-                    : response;
+            if (thumbnailUrl != null) {
+                response = PropertyResponse.withThumbnailUrl(response, thumbnailUrl);
+            }
+            String locName = property.getLocationId() != null ? locationNames.get(property.getLocationId()) : null;
+            List<String> amNames = property.getId() != null
+                    ? amenityNames.getOrDefault(property.getId(), List.of())
+                    : List.of();
+            return PropertyResponse.withLocalisation(response, locName, amNames);
         }));
     }
 
@@ -270,5 +323,81 @@ public class PropertyService {
             }
         }
         return thumbnails;
+    }
+
+    private PropertyResponse localise(PropertyResponse response, Property property) {
+        if (response == null || catalogLookup == null || property == null) {
+            return response;
+        }
+        boolean arabic = AcceptLanguageResolver.prefersArabicFromCurrentRequest();
+        String locationName = catalogLookup.findLocationName(property.getLocationId(), arabic);
+        List<String> amenityNames = property.getAmenityIds() != null && !property.getAmenityIds().isEmpty()
+                ? catalogLookup.findAmenityNames(property.getAmenityIds(), arabic)
+                : List.of();
+        return PropertyResponse.withLocalisation(response, locationName, amenityNames);
+    }
+
+    private Map<Long, String> loadLocationNames(List<Property> properties, boolean arabic) {
+        if (catalogLookup == null || properties.isEmpty()) {
+            return Map.of();
+        }
+        List<Long> locationIds = properties.stream()
+                .map(Property::getLocationId)
+                .filter(id -> id != null)
+                .distinct()
+                .toList();
+        return catalogLookup.findLocationNames(locationIds, arabic);
+    }
+
+    private Map<Long, List<String>> loadAmenityNames(List<Property> properties, boolean arabic) {
+        if (catalogLookup == null || properties.isEmpty()) {
+            return Map.of();
+        }
+        List<Long> propertyIds = properties.stream()
+                .map(Property::getId)
+                .filter(id -> id != null)
+                .toList();
+        return catalogLookup.findAmenityNamesByPropertyIds(propertyIds, arabic);
+    }
+
+    private List<PropertyImageResponse> loadImages(Long propertyId) {
+        if (imageRepository == null || propertyId == null) {
+            return List.of();
+        }
+        return imageRepository.findByPropertyIdAndArchivedFalseOrderByDisplayOrderAsc(propertyId)
+                .stream()
+                .map(img -> new PropertyImageResponse(
+                        img.getId(),
+                        "/api/property-images/" + img.getStoragePath(),
+                        "/api/property-images/" + img.getThumbnailPath(),
+                        img.getMimeType(),
+                        img.getFileSize(),
+                        img.getDisplayOrder(),
+                        img.isPrimary(),
+                        img.getCreatedAt()))
+                .toList();
+    }
+
+    private String resolveContactPhone(Property property) {
+        if (userService == null || property == null) {
+            return null;
+        }
+        if (property.getAgentId() != null) {
+            String agentPhone = userService.findById(property.getAgentId())
+                    .map(u -> u.getPhone())
+                    .filter(p -> p != null && !p.isBlank())
+                    .orElse(null);
+            if (agentPhone != null) {
+                return agentPhone.strip();
+            }
+        }
+        if (property.getOwnerId() != null) {
+            return userService.findById(property.getOwnerId())
+                    .map(u -> u.getPhone())
+                    .filter(p -> p != null && !p.isBlank())
+                    .map(String::strip)
+                    .orElse(null);
+        }
+        return null;
     }
 }

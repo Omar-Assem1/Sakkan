@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, OnInit, inject, signal } from '@ang
 import { CommonModule } from '@angular/common';
 import { Router, RouterModule } from '@angular/router';
 import { TranslocoDirective } from '@jsverse/transloco';
+import { MaintenanceTicketsComponent } from '../../maintenance/maintenance-tickets/maintenance-tickets.component';
 import { PropertyService } from '../services/property.service';
 import { PropertyResponse, PropertyStatus } from '../models/property.model';
 
@@ -9,7 +10,10 @@ import { PropertyResponse, PropertyStatus } from '../models/property.model';
   selector: 'app-my-properties',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [CommonModule, RouterModule, TranslocoDirective],
+  imports: [CommonModule, RouterModule, TranslocoDirective, MaintenanceTicketsComponent],
+  host: {
+    '(document:keydown.escape)': 'closeMaintenanceTickets()',
+  },
   templateUrl: './my-properties.component.html'
 })
 export class MyPropertiesComponent implements OnInit {
@@ -22,6 +26,7 @@ export class MyPropertiesComponent implements OnInit {
   currentPage = signal<number>(0);
   totalPages = signal<number>(0);
   totalElements = signal<number>(0);
+  selectedPropertyId = signal<number | null>(null);
 
   ngOnInit(): void {
     this.loadMyProperties(0);
@@ -77,6 +82,20 @@ export class MyPropertiesComponent implements OnInit {
 
   onManageAvailability(id: number): void {
     this.router.navigate(['/viewings/availability', id]);
+  }
+
+  openMaintenanceTickets(id: number): void {
+    this.selectedPropertyId.set(id);
+  }
+
+  closeMaintenanceTickets(): void {
+    this.selectedPropertyId.set(null);
+  }
+
+  onMaintenanceBackdropClick(event: MouseEvent): void {
+    if (event.target === event.currentTarget) {
+      this.closeMaintenanceTickets();
+    }
   }
 
   goToPage(page: number): void {

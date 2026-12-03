@@ -42,6 +42,33 @@ class TestTagAnnotationsTest {
         assertThat(tagsOf("com.sakan.SakanApplicationTests")).contains("integration");
     }
 
+    @Test
+    @DisplayName("Milestone 2 SKN-53 Lead suite is tagged with @RegressionTest")
+    void milestone2LeadTestsAreTaggedRegression() throws ClassNotFoundException {
+        assertThat(tagsOf("com.sakan.lead.service.LeadServiceTest")).contains("regression", "unit");
+        assertThat(tagsOf("com.sakan.lead.web.LeadControllerTest")).contains("regression", "unit");
+        assertThat(tagsOf("com.sakan.lead.web.LeadSecurityTest")).contains("regression", "unit");
+        assertThat(tagsOf("com.sakan.lead.repository.LeadRepositoryIT")).contains("regression", "integration");
+        assertThat(tagsOf("com.sakan.lead.web.LeadOwnershipIT")).contains("regression", "integration");
+    }
+
+    @Test
+    @DisplayName("Milestone 2 SKN-58 Localised API Data suite is tagged with @RegressionTest")
+    void milestone2LocalisedApiDataTestsAreTaggedRegression() throws ClassNotFoundException {
+        assertThat(tagsOf("com.sakan.common.i18n.AcceptLanguageResolverTest")).contains("regression", "unit");
+        assertThat(tagsOf("com.sakan.common.i18n.LocalisedCatalogLookupTest")).contains("regression", "unit");
+        assertThat(tagsOf("com.sakan.common.i18n.LocalisedResponseTest")).contains("regression", "unit");
+        assertThat(tagsOf("com.sakan.common.i18n.LocalisedServicesTest")).contains("regression", "unit");
+        assertThat(tagsOf("com.sakan.common.i18n.LocalisedApiResponsesIT")).contains("regression", "integration");
+    }
+
+    @Test
+    @DisplayName("Milestone 2 SKN-59 Property Detail suite is tagged with @RegressionTest")
+    void milestone2PropertyDetailTestsAreTaggedRegression() throws ClassNotFoundException {
+        assertThat(tagsOf("com.sakan.property.service.PropertyDetailEndpointTest")).contains("regression", "unit");
+        assertThat(tagsOf("com.sakan.property.web.PropertyDetailIT")).contains("regression", "integration");
+    }
+
     private static Set<String> tagsOf(String className) throws ClassNotFoundException {
         return tagsOf(Class.forName(className));
     }
