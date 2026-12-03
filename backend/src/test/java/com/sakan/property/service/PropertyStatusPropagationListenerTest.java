@@ -26,9 +26,11 @@ import com.sakan.property.domain.Property;
 import com.sakan.property.domain.PropertyPurpose;
 import com.sakan.property.domain.PropertyStatus;
 import com.sakan.property.repository.PropertyRepository;
+import com.sakan.support.tags.RegressionTest;
 import com.sakan.support.tags.UnitTest;
 
 @UnitTest
+@RegressionTest
 @ExtendWith(MockitoExtension.class)
 class PropertyStatusPropagationListenerTest {
 
@@ -97,6 +99,13 @@ class PropertyStatusPropagationListenerTest {
     @Test
     void irrelevantTransition_isIgnored() {
         listener.onStatusChanged(event("Offer", OFFER_ID, "PENDING", "REJECTED"));
+
+        verifyNoInteractions(offerRepository, contractRepository, propertyRepository);
+    }
+
+    @Test
+    void contractDraftEvent_isIgnored() {
+        listener.onStatusChanged(event("Contract", CONTRACT_ID, "DRAFT", "DRAFT"));
 
         verifyNoInteractions(offerRepository, contractRepository, propertyRepository);
     }
