@@ -1,5 +1,6 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
+import { TranslocoTestingModule } from '@jsverse/transloco';
 import { of, throwError } from 'rxjs';
 import { vi } from 'vitest';
 import { AuthService } from '../../../core/services/auth.service';
@@ -18,7 +19,10 @@ describe('AdminSignInComponent', () => {
     adminLoginResult = () => of({ token: 't', tokenType: 'Bearer' });
 
     await TestBed.configureTestingModule({
-      imports: [AdminSignInComponent],
+      imports: [AdminSignInComponent, TranslocoTestingModule.forRoot({
+        langs: { en: {}, ar: {} },
+        translocoConfig: { availableLangs: ['en', 'ar'], defaultLang: 'en' },
+      })],
       providers: [
         provideRouter([]),
         // Only adminLogin is provided on purpose: calling the normal login() would throw and fail the test.
