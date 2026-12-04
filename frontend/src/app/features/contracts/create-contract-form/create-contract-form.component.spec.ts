@@ -94,6 +94,7 @@ describe('CreateContractFormComponent (SCRUM-180)', () => {
     queryParams: Record<string, string>,
     offers: OfferSummary[] = [acceptedOffer, pendingOffer],
   ) {
+    localStorage.clear();
     queryParamMap$ = new BehaviorSubject(convertToParamMap(queryParams));
     contractServiceSpy = {
       getMyOffers: vi.fn().mockReturnValue(of(offers)),
@@ -120,6 +121,10 @@ describe('CreateContractFormComponent (SCRUM-180)', () => {
     fixture = TestBed.createComponent(CreateContractFormComponent);
     fixture.detectChanges();
   }
+
+  afterEach(() => {
+    localStorage.clear();
+  });
 
   it('fetches offers via GET /api/offers/my, shows read-only summary and form for ACCEPTED offer', async () => {
     await createComponent({ offerId: '100' });
