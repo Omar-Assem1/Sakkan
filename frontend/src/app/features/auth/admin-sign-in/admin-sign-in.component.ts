@@ -1,13 +1,13 @@
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
+import { TranslocoPipe } from '@jsverse/transloco';
 import { AuthService } from '../../../core/services/auth.service';
 
-// TODO i18n: replace the English labels with Transloco keys (EN/AR), same as the normal sign-in form.
 @Component({
   selector: 'app-admin-sign-in',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ReactiveFormsModule, RouterLink],
+  imports: [ReactiveFormsModule, RouterLink, TranslocoPipe],
   template: `
     <section
       class="mx-auto my-6 max-w-md rounded-2xl border border-slate-200 bg-white ps-6 pe-6 py-8 text-start shadow-2xs transition-colors dark:border-slate-800 dark:bg-slate-900"
@@ -15,15 +15,15 @@ import { AuthService } from '../../../core/services/auth.service';
       <span
         class="inline-flex items-center rounded-full bg-emerald-100 ps-2.5 pe-2.5 py-0.5 text-xs font-bold uppercase tracking-wider text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300"
       >
-        ADMIN
+        {{ 'AUTH.ADMIN_BADGE' | transloco }}
       </span>
       <h1 class="mt-2 text-2xl font-extrabold tracking-tight text-slate-900 dark:text-slate-100">
-        Administrator sign in
+        {{ 'AUTH.ADMIN_SIGN_IN' | transloco }}
       </h1>
 
       <form class="mt-6 space-y-4" [formGroup]="form" (ngSubmit)="submit()">
         <label class="block">
-          <span class="text-sm font-semibold text-slate-700 dark:text-slate-300">Username</span>
+          <span class="text-sm font-semibold text-slate-700 dark:text-slate-300">{{ 'AUTH.USERNAME' | transloco }}</span>
           <input
             class="mt-1 w-full rounded-xl border bg-slate-50/50 ps-3.5 pe-3.5 py-2.5 text-sm text-slate-900 transition focus:border-emerald-500 focus:bg-white focus:ring-2 focus:ring-emerald-500/20 focus:outline-hidden dark:bg-slate-800 dark:text-slate-100 dark:focus:bg-slate-800"
             [class]="
@@ -37,12 +37,12 @@ import { AuthService } from '../../../core/services/auth.service';
           />
           @if (usernameInvalid()) {
             <span class="mt-1 block text-xs font-medium text-red-600 dark:text-rose-400">
-              Enter your username.
+              {{ 'AUTH.REQUIRED_USERNAME' | transloco }}
             </span>
           }
         </label>
         <label class="block">
-          <span class="text-sm font-semibold text-slate-700 dark:text-slate-300">Password</span>
+          <span class="text-sm font-semibold text-slate-700 dark:text-slate-300">{{ 'AUTH.PASSWORD' | transloco }}</span>
           <input
             class="mt-1 w-full rounded-xl border bg-slate-50/50 ps-3.5 pe-3.5 py-2.5 text-sm text-slate-900 transition focus:border-emerald-500 focus:bg-white focus:ring-2 focus:ring-emerald-500/20 focus:outline-hidden dark:bg-slate-800 dark:text-slate-100 dark:focus:bg-slate-800"
             [class]="
@@ -57,7 +57,7 @@ import { AuthService } from '../../../core/services/auth.service';
           />
           @if (passwordInvalid()) {
             <span class="mt-1 block text-xs font-medium text-red-600 dark:text-rose-400">
-              Enter your password.
+              {{ 'AUTH.REQUIRED_PASSWORD' | transloco }}
             </span>
           }
         </label>
@@ -68,7 +68,7 @@ import { AuthService } from '../../../core/services/auth.service';
             data-testid="auth-error"
             role="alert"
           >
-            Invalid username or password.
+            {{ 'AUTH.INVALID_CREDENTIALS' | transloco }}
           </p>
         }
         @if (rateLimited()) {
@@ -77,7 +77,7 @@ import { AuthService } from '../../../core/services/auth.service';
             data-testid="auth-rate-limit"
             role="alert"
           >
-            Too many failed attempts. Please try again later.
+            {{ 'AUTH.RATE_LIMITED' | transloco }}
           </p>
         }
 
@@ -86,19 +86,19 @@ import { AuthService } from '../../../core/services/auth.service';
           type="submit"
           [disabled]="submitting()"
         >
-          Sign in
+          {{ 'AUTH.SIGN_IN' | transloco }}
         </button>
       </form>
 
       <p
         class="mt-6 border-t border-slate-100 pt-5 text-sm text-slate-600 dark:border-slate-800 dark:text-slate-400"
       >
-        Not an administrator?
+        {{ 'AUTH.NOT_ADMIN' | transloco }}
         <a
           class="font-semibold text-emerald-700 underline hover:text-emerald-800 dark:text-emerald-400 dark:hover:text-emerald-300"
           routerLink="/auth/sign-in"
         >
-          Go to the normal sign in
+          {{ 'AUTH.NORMAL_SIGN_IN' | transloco }}
         </a>
       </p>
     </section>

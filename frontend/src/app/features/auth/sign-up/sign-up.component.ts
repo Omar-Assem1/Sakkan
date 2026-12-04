@@ -1,33 +1,27 @@
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
+import { TranslocoPipe } from '@jsverse/transloco';
 import { AuthService } from '../../../core/services/auth.service';
 
-const ROLE_LABELS: Record<string, string> = {
-  BUYER_TENANT: 'Buyer / Tenant',
-  OWNER: 'Property Owner',
-  AGENT: 'Real Estate Agent',
-};
-
-// TODO i18n: replace the English labels with Transloco keys (EN/AR) once the test provider is confirmed.
 @Component({
   selector: 'app-sign-up',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ReactiveFormsModule, RouterLink],
+  imports: [ReactiveFormsModule, RouterLink, TranslocoPipe],
   template: `
     <section
       class="mx-auto my-6 max-w-md rounded-2xl border border-slate-200 bg-white ps-6 pe-6 py-8 text-start shadow-2xs transition-colors dark:border-slate-800 dark:bg-slate-900"
     >
       <h1 class="text-2xl font-extrabold tracking-tight text-slate-900 dark:text-slate-100">
-        Create account
+        {{ 'AUTH.SIGN_UP_TITLE' | transloco }}
       </h1>
       <p class="mt-1 text-xs text-slate-500 dark:text-slate-400">
-        Join Sakan to browse homes, list properties, and schedule viewings
+        {{ 'AUTH.SIGN_UP_SUBTITLE' | transloco }}
       </p>
 
       <form class="mt-6 space-y-4" [formGroup]="form" (ngSubmit)="submit()">
         <label class="block">
-          <span class="text-sm font-semibold text-slate-700 dark:text-slate-300">Username</span>
+          <span class="text-sm font-semibold text-slate-700 dark:text-slate-300">{{ 'AUTH.USERNAME' | transloco }}</span>
           <input
             class="mt-1 w-full rounded-xl border bg-slate-50/50 ps-3.5 pe-3.5 py-2.5 text-sm text-slate-900 transition focus:border-emerald-500 focus:bg-white focus:ring-2 focus:ring-emerald-500/20 focus:outline-hidden dark:bg-slate-800 dark:text-slate-100 dark:focus:bg-slate-800"
             [class]="
@@ -41,12 +35,12 @@ const ROLE_LABELS: Record<string, string> = {
           />
           @if (fieldInvalid('username')) {
             <span class="mt-1 block text-xs font-medium text-red-600 dark:text-rose-400">
-              Use 3–50 letters, digits, dots, dashes, or underscores.
+              {{ 'AUTH.USERNAME_RULE' | transloco }}
             </span>
           }
         </label>
         <label class="block">
-          <span class="text-sm font-semibold text-slate-700 dark:text-slate-300">Email</span>
+          <span class="text-sm font-semibold text-slate-700 dark:text-slate-300">{{ 'AUTH.EMAIL' | transloco }}</span>
           <input
             class="mt-1 w-full rounded-xl border bg-slate-50/50 ps-3.5 pe-3.5 py-2.5 text-sm text-slate-900 transition focus:border-emerald-500 focus:bg-white focus:ring-2 focus:ring-emerald-500/20 focus:outline-hidden dark:bg-slate-800 dark:text-slate-100 dark:focus:bg-slate-800"
             [class]="
@@ -61,13 +55,13 @@ const ROLE_LABELS: Record<string, string> = {
           />
           @if (fieldInvalid('email')) {
             <span class="mt-1 block text-xs font-medium text-red-600 dark:text-rose-400">
-              Enter a valid email address.
+              {{ 'AUTH.INVALID_EMAIL' | transloco }}
             </span>
           }
         </label>
         <label class="block">
           <span class="text-sm font-semibold text-slate-700 dark:text-slate-300">
-            Password (8+ characters, a letter and a digit)
+            {{ 'AUTH.PASSWORD_RULE_LABEL' | transloco }}
           </span>
           <input
             class="mt-1 w-full rounded-xl border bg-slate-50/50 ps-3.5 pe-3.5 py-2.5 text-sm text-slate-900 transition focus:border-emerald-500 focus:bg-white focus:ring-2 focus:ring-emerald-500/20 focus:outline-hidden dark:bg-slate-800 dark:text-slate-100 dark:focus:bg-slate-800"
@@ -83,13 +77,13 @@ const ROLE_LABELS: Record<string, string> = {
           />
           @if (fieldInvalid('password')) {
             <span class="mt-1 block text-xs font-medium text-red-600 dark:text-rose-400">
-              Password must be 8–72 characters and include a letter and a digit.
+              {{ 'AUTH.PASSWORD_RULE' | transloco }}
             </span>
           }
         </label>
         <label class="block">
           <span class="text-sm font-semibold text-slate-700 dark:text-slate-300">
-            Phone (+201012345678)
+            {{ 'AUTH.PHONE_LABEL' | transloco }}
           </span>
           <input
             class="mt-1 w-full rounded-xl border bg-slate-50/50 ps-3.5 pe-3.5 py-2.5 text-sm text-slate-900 transition focus:border-emerald-500 focus:bg-white focus:ring-2 focus:ring-emerald-500/20 focus:outline-hidden dark:bg-slate-800 dark:text-slate-100 dark:focus:bg-slate-800"
@@ -105,12 +99,12 @@ const ROLE_LABELS: Record<string, string> = {
           />
           @if (fieldInvalid('phone')) {
             <span class="mt-1 block text-xs font-medium text-red-600 dark:text-rose-400">
-              Enter a phone number in international format, such as +201012345678.
+              {{ 'AUTH.PHONE_RULE' | transloco }}
             </span>
           }
         </label>
         <label class="block">
-          <span class="text-sm font-semibold text-slate-700 dark:text-slate-300">I am a</span>
+          <span class="text-sm font-semibold text-slate-700 dark:text-slate-300">{{ 'AUTH.ROLE_PROMPT' | transloco }}</span>
           <select
             class="mt-1 w-full rounded-xl border bg-slate-50/50 ps-3.5 pe-3.5 py-2.5 text-sm text-slate-900 transition focus:border-emerald-500 focus:bg-white focus:ring-2 focus:ring-emerald-500/20 focus:outline-hidden dark:bg-slate-800 dark:text-slate-100 dark:focus:bg-slate-800"
             [class]="
@@ -121,7 +115,7 @@ const ROLE_LABELS: Record<string, string> = {
             formControlName="role"
           >
             @for (r of roles; track r) {
-              <option [value]="r">{{ roleLabel(r) }}</option>
+              <option [value]="r">{{ ('AUTH.ROLES.' + r) | transloco }}</option>
             }
           </select>
         </label>
@@ -132,7 +126,7 @@ const ROLE_LABELS: Record<string, string> = {
             data-testid="auth-error"
             role="alert"
           >
-            {{ error() }}
+            {{ error() | transloco }}
           </p>
         }
 
@@ -141,19 +135,19 @@ const ROLE_LABELS: Record<string, string> = {
           type="submit"
           [disabled]="submitting()"
         >
-          Sign up
+          {{ 'AUTH.SIGN_UP' | transloco }}
         </button>
       </form>
 
       <p
         class="mt-6 border-t border-slate-100 pt-5 text-sm text-slate-600 dark:border-slate-800 dark:text-slate-400"
       >
-        Already registered?
+        {{ 'AUTH.ALREADY_REGISTERED' | transloco }}
         <a
           class="font-semibold text-emerald-700 underline hover:text-emerald-800 dark:text-emerald-400 dark:hover:text-emerald-300"
           routerLink="/auth/sign-in"
         >
-          Sign in
+          {{ 'AUTH.SIGN_IN' | transloco }}
         </a>
       </p>
     </section>
@@ -168,10 +162,6 @@ export class SignUpComponent {
 
   readonly error = signal('');
   readonly submitting = signal(false);
-
-  roleLabel(role: string): string {
-    return ROLE_LABELS[role] ?? role;
-  }
 
   fieldInvalid(name: 'username' | 'email' | 'password' | 'phone' | 'role'): boolean {
     const control = this.form.controls[name];
@@ -227,8 +217,8 @@ export class SignUpComponent {
         this.submitting.set(false);
         this.error.set(
           err?.status === 409
-            ? 'This username or email is already registered.'
-            : 'Could not create the account.',
+            ? 'AUTH.ACCOUNT_EXISTS'
+            : 'AUTH.CREATE_FAILED',
         );
       },
     });
