@@ -24,7 +24,7 @@ cd backend
 ./mvnw -q -Dtest=PropertyStatusPropagationListenerTest,OfferServiceTest test
 ```
 
-The focused backend tests pass on the SCRUM-252 branch. An end-to-end test starting from contract activation remains dependent on SCRUM-164 publishing the shared `Contract` → `ACTIVE` event.
+The focused backend tests pass on the SCRUM-252 branch. `ContractActivationIntegrationTest` now exercises activation through the API and verifies that the persisted listing becomes `RENTED`. This uses the `Contract` → `ACTIVE` event now published by SCRUM-164.
 
 ## Regression tags
 
