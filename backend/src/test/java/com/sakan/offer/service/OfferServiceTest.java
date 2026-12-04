@@ -18,6 +18,8 @@ import org.hibernate.exception.ConstraintViolationException;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -104,6 +106,18 @@ class OfferServiceTest {
 
         verify(offerRepository, never()).existsByBuyerIdAndPropertyIdAndStatusInAndArchivedFalse(
                 any(), any(), any());
+        verify(offerRepository, never()).saveAndFlush(any());
+    }
+
+    @ParameterizedTest
+    @EnumSource(value = PropertyStatus.class, names = {"RENTED", "SOLD"})
+    void createOffer_rejectsRentedOrSoldListing(PropertyStatus status) {
+        givenPublishedProperty();
+        property.setStatus(status);
+
+        assertThrows(InvalidStatusTransitionException.class,
+                () -> service.createOffer(request(null, null), BUYER));
+
         verify(offerRepository, never()).saveAndFlush(any());
     }
 
