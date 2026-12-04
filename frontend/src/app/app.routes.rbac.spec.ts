@@ -16,6 +16,7 @@ describe('route RBAC configuration (SCRUM-65)', () => {
   it('has the expected protected areas', () => {
     expect(protectedRoutes.map((r) => r.path).sort()).toEqual([
       'admin',
+      'contracts',
       'leads',
       'maintenance',
       'offers',

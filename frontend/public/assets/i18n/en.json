@@ -9,6 +9,7 @@
     "VIEWINGS": "My Viewings",
     "MY_PROPERTIES": "My Properties",
     "LEADS": "Leads Inbox",
+    "CONTRACTS": "Contracts",
     "MAINTENANCE": "Maintenance",
     "ADMIN": "Admin",
     "LOGIN": "Sign In",
@@ -524,6 +525,61 @@
       "LOAD_FAILED": "Could not load maintenance tickets. Please try again.",
       "ACTION_FAILED": "Could not update the maintenance ticket. Please try again.",
       "GENERIC": "Something went wrong while processing your request. Please try again."
+    }
+  },
+  "CONTRACTS": {
+    "LIST": {
+      "TITLE": "My Contracts",
+      "SUBTITLE": "Review your rental contracts, activate drafts, and track scheduled payments.",
+      "LOADING": "Loading contracts...",
+      "EMPTY_TITLE": "No contracts found",
+      "EMPTY_DESCRIPTION": "Rental contracts will appear here once created from an accepted offer.",
+      "LOCATION_FALLBACK": "Property #{{id}}",
+      "FILTERS": {
+        "STATUS": "Status",
+        "STATUS_ALL": "All statuses",
+        "RESET": "Reset"
+      },
+      "FIELDS": {
+        "ROLE": "Role",
+        "PERIOD": "Lease period",
+        "MONTHLY_RENT": "Monthly rent"
+      },
+      "ROLES": {
+        "OWNER": "Owner",
+        "TENANT": "Tenant",
+        "AGENT": "Agent",
+        "ADMIN": "Admin"
+      },
+      "ACTIONS": {
+        "ACTIVATE": "Activate",
+        "VIEW_PAYMENTS": "View payments",
+        "DISMISS": "Dismiss"
+      },
+      "CONFIRM_ACTIVATE": {
+        "TITLE": "Activate contract #{{id}}?",
+        "BODY": "Activating this contract transitions it to ACTIVE and automatically generates the monthly payment schedule.",
+        "CANCEL": "Cancel",
+        "CONFIRM": "Confirm activation"
+      },
+      "TOAST": {
+        "ACTIVATED": "Contract #{{id}} has been activated and its monthly payment schedule was created."
+      },
+      "ERRORS": {
+        "LOAD_FAILED": "Could not load contracts. Please try again.",
+        "ACTIVATE_FAILED": "Could not activate the contract."
+      },
+      "PAGINATION": {
+        "PREVIOUS": "Previous",
+        "NEXT": "Next",
+        "SUMMARY": "Page {{page}} of {{totalPages}} ({{total}} total)"
+      }
+    },
+    "STATUSES": {
+      "DRAFT": "Draft",
+      "ACTIVE": "Active",
+      "COMPLETED": "Completed",
+      "TERMINATED": "Terminated"
     }
   }
 }

@@ -26,6 +26,7 @@ describe('NavbarComponent', () => {
                 LISTINGS: 'Listings',
                 VIEWINGS: 'Viewings',
                 MY_PROPERTIES: 'My Properties',
+                CONTRACTS: 'Contracts',
                 MAINTENANCE: 'Maintenance',
                 ADMIN: 'Admin',
                 LOGIN: 'Sign In',
@@ -42,6 +43,7 @@ describe('NavbarComponent', () => {
                 LISTINGS: 'العقارات',
                 VIEWINGS: 'المعاينات',
                 MY_PROPERTIES: 'عقاراتي',
+                CONTRACTS: 'العقود',
                 MAINTENANCE: 'الصيانة',
                 ADMIN: 'الإدارة',
                 LOGIN: 'تسجيل الدخول',
@@ -149,6 +151,23 @@ describe('NavbarComponent', () => {
       const link = fixture.nativeElement.querySelector('[data-testid="nav-maintenance"]');
       expect(link, role).toBeTruthy();
       expect(link.getAttribute('href'), role).toBe('/maintenance');
+    }
+  });
+
+  it('should show contracts link for BUYER_TENANT, OWNER, AGENT, ADMIN and hide for MAINTENANCE_STAFF and logged-out users', () => {
+    expect(fixture.nativeElement.querySelector('[data-testid="nav-contracts"]')).toBeNull();
+
+    tokenStorage.saveToken('user-jwt');
+    tokenStorage.saveRole('MAINTENANCE_STAFF');
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('[data-testid="nav-contracts"]')).toBeNull();
+
+    for (const role of ['BUYER_TENANT', 'OWNER', 'AGENT', 'ADMIN'] as const) {
+      tokenStorage.saveRole(role);
+      fixture.detectChanges();
+      const link = fixture.nativeElement.querySelector('[data-testid="nav-contracts"]');
+      expect(link, role).toBeTruthy();
+      expect(link.getAttribute('href'), role).toBe('/contracts');
     }
   });
 
