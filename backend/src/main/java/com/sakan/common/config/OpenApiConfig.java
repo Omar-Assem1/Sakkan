@@ -25,7 +25,7 @@ public class OpenApiConfig {
                 .info(new Info()
                         .title("Sakan API")
                         .version("1.0.0")
-                        .description("Sakan Real Estate Platform REST API documentation. Provides listing, viewing, user, and authentication services.")
+                        .description("Sakan Real Estate Platform REST API documentation. Provides listing, viewing, user, and authentication services. All HTTP requests may include X-Request-ID; the server echoes a valid value or generates one and returns it in the response header. Request logs include this ID.")
                         .contact(new Contact().name("Sakan Support").email("support@sakan.com"))
                         .license(new License().name("Apache 2.0").url("https://www.apache.org/licenses/LICENSE-2.0")))
                 .addSecurityItem(new SecurityRequirement().addList(SECURITY_SCHEME_NAME))
