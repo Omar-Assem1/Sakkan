@@ -119,7 +119,13 @@ class LocalisedServicesTest {
         setAcceptLanguage("ar");
         Clock clock = Clock.fixed(Instant.parse("2026-11-30T10:00:00Z"), ZoneOffset.UTC);
         ContractService service = new ContractService(
-                contractRepository, offerClient, ownershipChecker, currentUserProvider, clock);
+                contractRepository,
+                offerClient,
+                ownershipChecker,
+                currentUserProvider,
+                clock,
+                new StatusTransitionService(event -> { }),
+                command -> List.of());
         service.setCatalogLookup(catalogLookup);
 
         when(offerClient.getOfferById(100L)).thenReturn(new OfferSnapshot(

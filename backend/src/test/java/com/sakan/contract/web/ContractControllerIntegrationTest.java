@@ -13,6 +13,7 @@ import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneOffset;
+import java.util.List;
 import java.util.Optional;
 
 import org.junit.jupiter.api.BeforeEach;
@@ -30,6 +31,7 @@ import org.springframework.web.context.WebApplicationContext;
 
 import com.sakan.common.domain.Currency;
 import com.sakan.common.security.CurrentUserProvider;
+import com.sakan.common.statemachine.StatusTransitionService;
 import com.sakan.contract.domain.Contract;
 import com.sakan.contract.domain.ContractStatus;
 import com.sakan.contract.dto.ContractResponse;
@@ -191,7 +193,13 @@ class ContractControllerIntegrationTest extends AbstractIntegrationTest {
                 Optional.of(new PropertyParties(ownerId, agentId));
 
         ContractService service = new ContractService(
-                contractRepository, stubOfferClient, stubOwnershipChecker, currentUserProvider, fixedClock);
+                contractRepository,
+                stubOfferClient,
+                stubOwnershipChecker,
+                currentUserProvider,
+                fixedClock,
+                new StatusTransitionService(event -> {}),
+                command -> List.of());
 
         ContractResponse created = service.createFromOffer(new CreateContractRequest(offerId, start, end), agentId);
 
