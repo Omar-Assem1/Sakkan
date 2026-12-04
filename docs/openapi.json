@@ -2,7 +2,7 @@
   "openapi": "3.0.1",
   "info": {
     "title": "Sakan API",
-    "description": "Sakan Real Estate Platform REST API documentation. Provides listing, viewing, user, and authentication services.",
+    "description": "Sakan Real Estate Platform REST API documentation. Provides listing, viewing, user, and authentication services. All HTTP requests may include X-Request-ID; the server echoes a valid value or generates one and returns it in the response header. Request logs include this ID.",
     "contact": {
       "name": "Sakan Support",
       "email": "support@sakan.com"

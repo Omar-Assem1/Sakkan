@@ -46,3 +46,9 @@ This note describes the implementation in `backend/src/main/java/com/sakan`. The
 Set `CORS_ALLOWED_ORIGINS` to exact origins such as `https://sakan.example,https://admin.sakan.example`. Do not include paths or use `*`. The default `http://localhost:4200` is for local development. `app.security.login-rate-limit.max-attempts` and `window-minutes` default to 5 and 15.
 
 Swagger describes the bearer JWT scheme at `/swagger-ui.html`; both login operations document the 401 failure and 429 response, including the `Retry-After` header. The checked-in `docs/openapi.json` includes the same rate-limit response contract. CORS and rate limiting are in-memory/configuration concerns and require no database migration or Flyway change.
+
+## Request IDs and operational health
+
+Every HTTP request receives an `X-Request-ID`. Clients may send a value containing 1–64 ASCII letters, digits, periods, underscores, or hyphens, beginning with a letter or digit. The server echoes a valid supplied value; missing or unsafe values are replaced with a generated UUID. The same ID is placed in the logging context and returned in the response header so client reports can be matched to backend logs. Console logs use ECS structured JSON and include the `requestId` field on request-scoped entries.
+
+`GET /actuator/health` is public and reports overall health plus component statuses, including the database status. Detailed health data is hidden. Only the `health` and `info` actuator endpoints are exposed over HTTP; readiness and liveness health groups are enabled. This adds no application data or schema objects, so no Flyway migration is needed.

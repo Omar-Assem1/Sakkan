@@ -1,5 +1,6 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
+import { TranslocoTestingModule } from '@jsverse/transloco';
 import { of, throwError } from 'rxjs';
 import { AuthService } from '../../../core/services/auth.service';
 import { SignUpComponent } from './sign-up.component';
@@ -22,7 +23,10 @@ describe('SignUpComponent', () => {
     registerResult = () => of({ id: 1 });
 
     await TestBed.configureTestingModule({
-      imports: [SignUpComponent],
+      imports: [SignUpComponent, TranslocoTestingModule.forRoot({
+        langs: { en: {}, ar: {} },
+        translocoConfig: { availableLangs: ['en', 'ar'], defaultLang: 'en' },
+      })],
       providers: [
         provideRouter([]),
         { provide: AuthService, useValue: { register: (p: unknown) => { payloads.push(p); return registerResult(); } } },

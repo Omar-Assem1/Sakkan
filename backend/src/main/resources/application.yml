@@ -30,6 +30,21 @@ spring:
     multipart:
       max-file-size: 10MB
       max-request-size: 100MB
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      show-components: always
+      show-details: never
+      probes:
+        enabled: true
+logging:
+  structured:
+    format:
+      console: ecs
 app:
   frontend-url: ${FRONTEND_URL:http://localhost:4200}
   cors:

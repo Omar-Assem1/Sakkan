@@ -29,7 +29,7 @@ public class LoginAttemptLimiter {
         if (s == null) {
             return false;
         }
-        if (Instant.now().isAfter(s.windowStart().plus(window))) {
+        if (!Instant.now().isBefore(s.windowStart().plus(window))) {
             attempts.remove(key);
             return false;
         }
@@ -39,7 +39,7 @@ public class LoginAttemptLimiter {
     public void recordFailure(String key) {
         Instant now = Instant.now();
         attempts.merge(key, new State(1, now), (old, ignored) ->
-                now.isAfter(old.windowStart().plus(window))
+                !now.isBefore(old.windowStart().plus(window))
                         ? new State(1, now)
                         : new State(old.failures() + 1, old.windowStart()));
     }
