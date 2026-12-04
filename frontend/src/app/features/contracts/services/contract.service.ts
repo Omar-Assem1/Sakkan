@@ -6,6 +6,7 @@ import {
   ContractPageResponse,
   ContractResponse,
   CreateContractRequest,
+  OfferSummary,
 } from '../models/contract.model';
 
 @Injectable({ providedIn: 'root' })
@@ -33,5 +34,9 @@ export class ContractService {
 
   activate(id: number): Observable<ContractResponse> {
     return this.http.post<ContractResponse>(`${this.baseUrl}/${id}/activate`, null);
+  }
+
+  getMyOffers(): Observable<OfferSummary[]> {
+    return this.http.get<OfferSummary[]>('/api/offers/my');
   }
 }

@@ -40,3 +40,13 @@ export interface ContractPageResponse {
   totalElements: number;
   totalPages: number;
 }
+
+export interface OfferSummary {
+  id: number;
+  propertyId: number;
+  buyerId: number;
+  amount: number;
+  currency: ContractCurrency | string;
+  status: string;
+  locationName?: string | null;
+}

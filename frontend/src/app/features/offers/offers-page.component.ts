@@ -68,6 +68,18 @@ import { OfferService } from './services/offer.service';
                   <button type="button" (click)="decide(offer, 'reject')" [disabled]="busyId() === offer.id" class="rounded-lg bg-rose-600 px-3 py-2 text-sm font-semibold text-white disabled:opacity-50">{{ 'OFFERS.REJECT' | transloco }}</button>
                 </div>
               }
+              @if (!sentByMe(offer) && canManageReceived() && offer.status === 'ACCEPTED') {
+                <div class="flex gap-2 border-t border-slate-100 pt-4 dark:border-slate-800">
+                  <a
+                    routerLink="/contracts/new"
+                    [queryParams]="{ offerId: offer.id }"
+                    [attr.data-testid]="'create-contract-' + offer.id"
+                    class="inline-flex items-center justify-center rounded-lg bg-emerald-600 ps-3 pe-3 py-2 text-sm font-semibold text-white transition hover:bg-emerald-700"
+                  >
+                    {{ 'OFFERS.CREATE_CONTRACT' | transloco }}
+                  </a>
+                </div>
+              }
             </article>
           }
         </div>

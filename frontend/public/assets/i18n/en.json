@@ -22,7 +22,7 @@
     "TOGGLE_THEME_LABEL": "Toggle color theme"
   },
   "OFFERS": {
-    "TITLE": "Offers and negotiations", "SUBTITLE": "Review the offers you sent and received.", "LOADING": "Loading offers…", "EMPTY": "No offers yet.", "PROPERTY": "Listing", "SENT": "Sent", "RECEIVED": "Received", "EXPIRES": "Expires:", "EXPIRY": "Expiry (optional)", "MAKE_TITLE": "Make an offer", "AMOUNT": "Offer amount", "CURRENCY": "Currency", "MESSAGE": "Message", "SUBMIT": "Send offer", "SUBMITTED": "Your offer was sent.", "COUNTER_AMOUNT": "Counter amount", "ACCEPT": "Accept", "COUNTER": "Counter offer", "REJECT": "Reject", "STATUS": { "PENDING": "Pending", "COUNTERED": "Countered", "ACCEPTED": "Accepted", "REJECTED": "Rejected", "EXPIRED": "Expired" }, "ERRORS": { "UNAUTHORIZED": "Sign in to view offers.", "FORBIDDEN": "You do not have access to these offers.", "LOAD": "Offers could not be loaded.", "ACTION": "The offer could not be updated.", "SUBMIT": "The offer could not be sent.", "CONFLICT": "An active offer already exists for this listing, or the offer has changed.", "EXPIRY": "Expiry must be a future date and time." }
+    "TITLE": "Offers and negotiations", "SUBTITLE": "Review the offers you sent and received.", "LOADING": "Loading offers…", "EMPTY": "No offers yet.", "PROPERTY": "Listing", "SENT": "Sent", "RECEIVED": "Received", "EXPIRES": "Expires:", "EXPIRY": "Expiry (optional)", "MAKE_TITLE": "Make an offer", "AMOUNT": "Offer amount", "CURRENCY": "Currency", "MESSAGE": "Message", "SUBMIT": "Send offer", "SUBMITTED": "Your offer was sent.", "COUNTER_AMOUNT": "Counter amount", "ACCEPT": "Accept", "COUNTER": "Counter offer", "REJECT": "Reject", "CREATE_CONTRACT": "Create contract", "STATUS": { "PENDING": "Pending", "COUNTERED": "Countered", "ACCEPTED": "Accepted", "REJECTED": "Rejected", "EXPIRED": "Expired" }, "ERRORS": { "UNAUTHORIZED": "Sign in to view offers.", "FORBIDDEN": "You do not have access to these offers.", "LOAD": "Offers could not be loaded.", "ACTION": "The offer could not be updated.", "SUBMIT": "The offer could not be sent.", "CONFLICT": "An active offer already exists for this listing, or the offer has changed.", "EXPIRY": "Expiry must be a future date and time." }
   },
   "AUTH": {
     "TITLE": "Sign in to Sakan",
@@ -581,6 +581,32 @@
       "ACTIVE": "Active",
       "COMPLETED": "Completed",
       "TERMINATED": "Terminated"
+    },
+    "CREATE": {
+      "TITLE": "Create Rental Contract",
+      "SUBTITLE": "Set the rental period for the accepted offer to create a DRAFT contract.",
+      "LOADING": "Loading offer details...",
+      "BACK_TO_OFFERS": "Back to offers",
+      "OFFER_NOT_FOUND": "This offer could not be found in your offers list.",
+      "OFFER_NOT_ACCEPTED": "A contract can only be created from an ACCEPTED offer.",
+      "SUMMARY_TITLE": "Accepted Offer Summary",
+      "OFFER_ID": "Offer",
+      "PROPERTY_ID": "Property",
+      "TENANT_ID": "Tenant",
+      "MONTHLY_RENT": "Monthly rent",
+      "START_DATE": "Start date",
+      "END_DATE": "End date",
+      "SUBMIT": "Create contract",
+      "SUBMITTING": "Creating...",
+      "CANCEL": "Cancel",
+      "ERRORS": {
+        "START_REQUIRED": "Start date is required.",
+        "START_PAST": "Start date cannot be in the past.",
+        "END_REQUIRED": "End date is required.",
+        "END_BEFORE_START": "End date must be strictly after start date.",
+        "LOAD_FAILED": "Could not load offer details. Please try again.",
+        "SUBMIT_FAILED": "Could not create the contract."
+      }
     }
   },
   "PAYMENTS": {
