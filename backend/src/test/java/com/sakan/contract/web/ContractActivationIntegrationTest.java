@@ -94,7 +94,7 @@ class ContractActivationIntegrationTest extends AbstractIntegrationTest {
     }
 
     @Test
-    @DisplayName("Activating DRAFT contract persists 12 PENDING payments on real PostGIS, and second activation returns 409 without duplicating payments")
+    @DisplayName("Activating DRAFT contract marks its listing RENTED, persists 12 payments, and rejects a duplicate activation")
     void activate_persistsScheduleAndSecondCallReturns409WithoutDuplicates() throws Exception {
         Contract draft = new Contract();
         draft.setOfferId(9101L);
@@ -116,6 +116,9 @@ class ContractActivationIntegrationTest extends AbstractIntegrationTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.id").value(saved.getId()))
                 .andExpect(jsonPath("$.status").value("ACTIVE"));
+
+        Property activatedListing = propertyRepository.findById(property.getId()).orElseThrow();
+        assertThat(activatedListing.getStatus()).isEqualTo(PropertyStatus.RENTED);
 
         List<Payment> schedule = paymentRepository.findByContractIdOrderByPeriodStartAsc(saved.getId());
         assertThat(schedule).hasSize(12);
