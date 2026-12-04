@@ -27,6 +27,7 @@ describe('NavbarComponent', () => {
                 VIEWINGS: 'Viewings',
                 MY_PROPERTIES: 'My Properties',
                 CONTRACTS: 'Contracts',
+                PAYMENTS: 'Payments',
                 MAINTENANCE: 'Maintenance',
                 ADMIN: 'Admin',
                 LOGIN: 'Sign In',
@@ -44,6 +45,7 @@ describe('NavbarComponent', () => {
                 VIEWINGS: 'المعاينات',
                 MY_PROPERTIES: 'عقاراتي',
                 CONTRACTS: 'العقود',
+                PAYMENTS: 'الدفعات',
                 MAINTENANCE: 'الصيانة',
                 ADMIN: 'الإدارة',
                 LOGIN: 'تسجيل الدخول',
@@ -154,20 +156,25 @@ describe('NavbarComponent', () => {
     }
   });
 
-  it('should show contracts link for BUYER_TENANT, OWNER, AGENT, ADMIN and hide for MAINTENANCE_STAFF and logged-out users', () => {
+  it('should show contracts and payments links for BUYER_TENANT, OWNER, AGENT, ADMIN and hide for MAINTENANCE_STAFF and logged-out users', () => {
     expect(fixture.nativeElement.querySelector('[data-testid="nav-contracts"]')).toBeNull();
+    expect(fixture.nativeElement.querySelector('[data-testid="nav-payments"]')).toBeNull();
 
     tokenStorage.saveToken('user-jwt');
     tokenStorage.saveRole('MAINTENANCE_STAFF');
     fixture.detectChanges();
     expect(fixture.nativeElement.querySelector('[data-testid="nav-contracts"]')).toBeNull();
+    expect(fixture.nativeElement.querySelector('[data-testid="nav-payments"]')).toBeNull();
 
     for (const role of ['BUYER_TENANT', 'OWNER', 'AGENT', 'ADMIN'] as const) {
       tokenStorage.saveRole(role);
       fixture.detectChanges();
-      const link = fixture.nativeElement.querySelector('[data-testid="nav-contracts"]');
-      expect(link, role).toBeTruthy();
-      expect(link.getAttribute('href'), role).toBe('/contracts');
+      const contractsLink = fixture.nativeElement.querySelector('[data-testid="nav-contracts"]');
+      const paymentsLink = fixture.nativeElement.querySelector('[data-testid="nav-payments"]');
+      expect(contractsLink, role).toBeTruthy();
+      expect(contractsLink.getAttribute('href'), role).toBe('/contracts');
+      expect(paymentsLink, role).toBeTruthy();
+      expect(paymentsLink.getAttribute('href'), role).toBe('/payments');
     }
   });
 

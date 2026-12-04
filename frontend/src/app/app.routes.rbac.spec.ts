@@ -20,6 +20,7 @@ describe('route RBAC configuration (SCRUM-65)', () => {
       'leads',
       'maintenance',
       'offers',
+      'payments',
       'properties',
       'viewings',
     ]);
