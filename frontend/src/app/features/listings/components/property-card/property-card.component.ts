@@ -4,12 +4,13 @@ import { Router } from '@angular/router';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { TokenStorageService } from '../../../../core/services/token-storage.service';
 import { PropertySummaryDto } from '../../models/property-browse.model';
+import { LocalizedCurrencyPipe } from '../../../../shared/pipes/localized-currency.pipe';
 
 @Component({
   selector: 'app-property-card',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [CommonModule, TranslocoPipe],
+  imports: [CommonModule, TranslocoPipe, LocalizedCurrencyPipe],
   templateUrl: './property-card.component.html',
 })
 export class PropertyCardComponent {

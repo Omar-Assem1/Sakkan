@@ -149,7 +149,7 @@
                   {{ t('PROPERTY.PURPOSE.' + property.purpose) }}
                 </td>
                 <td class="whitespace-nowrap ps-6 pe-6 py-4 text-sm font-bold text-emerald-700 dark:text-emerald-400">
-                  {{ property.price | number }} {{ property.currency }}
+                  {{ property.price | localizedCurrency: property.currency }}
                 </td>
                 <td class="whitespace-nowrap ps-6 pe-6 py-4">
                   <span

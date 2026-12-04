@@ -5,12 +5,13 @@ import { TranslocoDirective } from '@jsverse/transloco';
 import { MaintenanceTicketsComponent } from '../../maintenance/maintenance-tickets/maintenance-tickets.component';
 import { PropertyService } from '../services/property.service';
 import { PropertyResponse, PropertyStatus } from '../models/property.model';
+import { LocalizedCurrencyPipe } from '../../../shared/pipes/localized-currency.pipe';
 
 @Component({
   selector: 'app-my-properties',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [CommonModule, RouterModule, TranslocoDirective, MaintenanceTicketsComponent],
+  imports: [CommonModule, RouterModule, TranslocoDirective, MaintenanceTicketsComponent, LocalizedCurrencyPipe],
   host: {
     '(document:keydown.escape)': 'closeMaintenanceTickets()',
   },

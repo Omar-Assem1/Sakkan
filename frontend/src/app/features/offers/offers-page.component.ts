@@ -1,4 +1,4 @@
-import { DatePipe, DecimalPipe } from '@angular/common';
+import { DatePipe } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
@@ -7,11 +7,12 @@ import { TranslocoPipe } from '@jsverse/transloco';
 import { TokenStorageService } from '../../core/services/token-storage.service';
 import { Offer, OfferAction } from './models/offer.model';
 import { OfferService } from './services/offer.service';
+import { LocalizedCurrencyPipe } from '../../shared/pipes/localized-currency.pipe';
 
 @Component({
   selector: 'app-offers-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [DatePipe, DecimalPipe, FormsModule, RouterLink, TranslocoPipe],
+  imports: [DatePipe, FormsModule, RouterLink, TranslocoPipe, LocalizedCurrencyPipe],
   template: `
     <section class="mx-auto max-w-6xl space-y-6 text-start">
       <header class="rounded-2xl border border-slate-200 bg-white p-6 dark:border-slate-800 dark:bg-slate-900">
@@ -36,7 +37,7 @@ import { OfferService } from './services/offer.service';
                 </div>
                 <span class="rounded-full px-3 py-1 text-xs font-bold" [class]="statusClass(offer.status)">{{ ('OFFERS.STATUS.' + offer.status) | transloco }}</span>
               </div>
-              <div class="text-2xl font-extrabold text-emerald-700 dark:text-emerald-400">{{ offer.amount | number:'1.2-2' }} {{ offer.currency }}</div>
+              <div class="text-2xl font-extrabold text-emerald-700 dark:text-emerald-400">{{ offer.amount | localizedCurrency: offer.currency: '1.2-2' }}</div>
               @if (offer.message) { <p class="text-sm text-slate-600 dark:text-slate-300">{{ offer.message }}</p> }
               <p class="text-xs text-slate-500">{{ 'OFFERS.EXPIRES' | transloco }} {{ offer.expiresAt | date:'medium' }}</p>
               @if (!sentByMe(offer) && canManageReceived() && offer.status === 'PENDING') {
