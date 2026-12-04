@@ -144,6 +144,17 @@ public class OfferService {
         return decideOffer(offerId, actor, OfferStatus.REJECTED);
     }
 
+    /**
+     * Read-only lookup by offer id for cross-module consumers (for example {@code contract}).
+     */
+    @Transactional(readOnly = true)
+    public OfferResponse getOfferById(Long offerId) {
+        if (offerId == null) {
+            throw new ResourceNotFoundException("Offer null not found");
+        }
+        return toOfferActionResponse(requireOffer(offerId));
+    }
+
     @Scheduled(fixedDelayString = "${app.offer.expiration-check-interval:60000}")
     public void expireOffers() {
         offerRepository.expireOffers(Instant.now());
