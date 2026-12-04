@@ -64,8 +64,7 @@
     <!-- Price & Currency -->
     <div class="flex items-baseline justify-between gap-2">
       <div class="flex items-baseline gap-1 text-xl font-extrabold text-emerald-700 dark:text-emerald-400">
-        <span>{{ property.price | number: '1.0-0' }}</span>
-        <span class="text-xs font-bold">{{ property.currency }}</span>
+        <span>{{ property.price | localizedCurrency: property.currency }}</span>
       </div>
       <span
         *ngIf="property.amenityIds?.length"

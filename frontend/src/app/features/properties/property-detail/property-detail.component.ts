@@ -29,6 +29,7 @@ import {
 } from '../models/property.model';
 import { PropertyImage, PropertyImageService } from '../services/property-image.service';
 import { PropertyService } from '../services/property.service';
+import { LocalizedCurrencyPipe } from '../../../shared/pipes/localized-currency.pipe';
 
 @Component({
   selector: 'app-property-detail',
@@ -42,6 +43,7 @@ import { PropertyService } from '../services/property.service';
     TranslocoPipe,
     MaintenanceTicketsComponent,
     SubmitTicketFormComponent,
+    LocalizedCurrencyPipe,
   ],
   host: {
     '(document:keydown.escape)': 'closeMaintenanceModals()',
@@ -357,10 +359,7 @@ import { PropertyService } from '../services/property.service';
                     class="flex items-baseline gap-1.5 text-2xl font-extrabold text-emerald-700 sm:text-3xl dark:text-emerald-400"
                     data-testid="detail-price"
                   >
-                    <span>{{ prop.price | number: '1.0-0' }}</span>
-                    <span class="text-sm font-bold text-emerald-600 dark:text-emerald-400">
-                      {{ prop.currency }}
-                    </span>
+                    <span>{{ prop.price | localizedCurrency: prop.currency }}</span>
                   </div>
                 </div>
               </div>
