@@ -9,6 +9,8 @@
     "VIEWINGS": "My Viewings",
     "MY_PROPERTIES": "My Properties",
     "LEADS": "Leads Inbox",
+    "CONTRACTS": "Contracts",
+    "PAYMENTS": "Payments",
     "MAINTENANCE": "Maintenance",
     "ADMIN": "Admin",
     "LOGIN": "Sign In",
@@ -20,7 +22,7 @@
     "TOGGLE_THEME_LABEL": "Toggle color theme"
   },
   "OFFERS": {
-    "TITLE": "Offers and negotiations", "SUBTITLE": "Review the offers you sent and received.", "LOADING": "Loading offers…", "EMPTY": "No offers yet.", "PROPERTY": "Listing", "SENT": "Sent", "RECEIVED": "Received", "EXPIRES": "Expires:", "EXPIRY": "Expiry (optional)", "MAKE_TITLE": "Make an offer", "AMOUNT": "Offer amount", "CURRENCY": "Currency", "MESSAGE": "Message", "SUBMIT": "Send offer", "SUBMITTED": "Your offer was sent.", "COUNTER_AMOUNT": "Counter amount", "ACCEPT": "Accept", "COUNTER": "Counter offer", "REJECT": "Reject", "STATUS": { "PENDING": "Pending", "COUNTERED": "Countered", "ACCEPTED": "Accepted", "REJECTED": "Rejected", "EXPIRED": "Expired" }, "ERRORS": { "UNAUTHORIZED": "Sign in to view offers.", "FORBIDDEN": "You do not have access to these offers.", "LOAD": "Offers could not be loaded.", "ACTION": "The offer could not be updated.", "SUBMIT": "The offer could not be sent.", "CONFLICT": "An active offer already exists for this listing, or the offer has changed.", "EXPIRY": "Expiry must be a future date and time." }
+    "TITLE": "Offers and negotiations", "SUBTITLE": "Review the offers you sent and received.", "LOADING": "Loading offers…", "EMPTY": "No offers yet.", "PROPERTY": "Listing", "SENT": "Sent", "RECEIVED": "Received", "EXPIRES": "Expires:", "EXPIRY": "Expiry (optional)", "MAKE_TITLE": "Make an offer", "AMOUNT": "Offer amount", "CURRENCY": "Currency", "MESSAGE": "Message", "SUBMIT": "Send offer", "SUBMITTED": "Your offer was sent.", "COUNTER_AMOUNT": "Counter amount", "ACCEPT": "Accept", "COUNTER": "Counter offer", "REJECT": "Reject", "CREATE_CONTRACT": "Create contract", "STATUS": { "PENDING": "Pending", "COUNTERED": "Countered", "ACCEPTED": "Accepted", "REJECTED": "Rejected", "EXPIRED": "Expired" }, "ERRORS": { "UNAUTHORIZED": "Sign in to view offers.", "FORBIDDEN": "You do not have access to these offers.", "LOAD": "Offers could not be loaded.", "ACTION": "The offer could not be updated.", "SUBMIT": "The offer could not be sent.", "CONFLICT": "An active offer already exists for this listing, or the offer has changed.", "EXPIRY": "Expiry must be a future date and time." }
   },
   "AUTH": {
     "TITLE": "Sign in to Sakan",
@@ -570,6 +572,139 @@
       "LOAD_FAILED": "Could not load maintenance tickets. Please try again.",
       "ACTION_FAILED": "Could not update the maintenance ticket. Please try again.",
       "GENERIC": "Something went wrong while processing your request. Please try again."
+    }
+  },
+  "CONTRACTS": {
+    "LIST": {
+      "TITLE": "My Contracts",
+      "SUBTITLE": "Review your rental contracts, activate drafts, and track scheduled payments.",
+      "LOADING": "Loading contracts...",
+      "EMPTY_TITLE": "No contracts found",
+      "EMPTY_DESCRIPTION": "Rental contracts will appear here once created from an accepted offer.",
+      "LOCATION_FALLBACK": "Property #{{id}}",
+      "FILTERS": {
+        "STATUS": "Status",
+        "STATUS_ALL": "All statuses",
+        "RESET": "Reset"
+      },
+      "FIELDS": {
+        "ROLE": "Role",
+        "PERIOD": "Lease period",
+        "MONTHLY_RENT": "Monthly rent"
+      },
+      "ROLES": {
+        "OWNER": "Owner",
+        "TENANT": "Tenant",
+        "AGENT": "Agent",
+        "ADMIN": "Admin"
+      },
+      "ACTIONS": {
+        "ACTIVATE": "Activate",
+        "VIEW_PAYMENTS": "View payments",
+        "DISMISS": "Dismiss"
+      },
+      "CONFIRM_ACTIVATE": {
+        "TITLE": "Activate contract #{{id}}?",
+        "BODY": "Activating this contract transitions it to ACTIVE and automatically generates the monthly payment schedule.",
+        "CANCEL": "Cancel",
+        "CONFIRM": "Confirm activation"
+      },
+      "TOAST": {
+        "ACTIVATED": "Contract #{{id}} has been activated and its monthly payment schedule was created."
+      },
+      "ERRORS": {
+        "LOAD_FAILED": "Could not load contracts. Please try again.",
+        "ACTIVATE_FAILED": "Could not activate the contract."
+      },
+      "PAGINATION": {
+        "PREVIOUS": "Previous",
+        "NEXT": "Next",
+        "SUMMARY": "Page {{page}} of {{totalPages}} ({{total}} total)"
+      }
+    },
+    "STATUSES": {
+      "DRAFT": "Draft",
+      "ACTIVE": "Active",
+      "COMPLETED": "Completed",
+      "TERMINATED": "Terminated"
+    },
+    "CREATE": {
+      "TITLE": "Create Rental Contract",
+      "SUBTITLE": "Set the rental period for the accepted offer to create a DRAFT contract.",
+      "LOADING": "Loading offer details...",
+      "BACK_TO_OFFERS": "Back to offers",
+      "OFFER_NOT_FOUND": "This offer could not be found in your offers list.",
+      "OFFER_NOT_ACCEPTED": "A contract can only be created from an ACCEPTED offer.",
+      "SUMMARY_TITLE": "Accepted Offer Summary",
+      "OFFER_ID": "Offer",
+      "PROPERTY_ID": "Property",
+      "TENANT_ID": "Tenant",
+      "MONTHLY_RENT": "Monthly rent",
+      "START_DATE": "Start date",
+      "END_DATE": "End date",
+      "SUBMIT": "Create contract",
+      "SUBMITTING": "Creating...",
+      "CANCEL": "Cancel",
+      "ERRORS": {
+        "START_REQUIRED": "Start date is required.",
+        "START_PAST": "Start date cannot be in the past.",
+        "END_REQUIRED": "End date is required.",
+        "END_BEFORE_START": "End date must be strictly after start date.",
+        "LOAD_FAILED": "Could not load offer details. Please try again.",
+        "SUBMIT_FAILED": "Could not create the contract."
+      }
+    }
+  },
+  "PAYMENTS": {
+    "LIST": {
+      "TITLE": "Payment History",
+      "SUBTITLE": "Track scheduled monthly rent installments and record simulated payments.",
+      "LOADING": "Loading payments...",
+      "EMPTY_TITLE": "No payments found",
+      "EMPTY_DESCRIPTION": "Scheduled installments will appear here once a contract is activated.",
+      "CONTRACT_BADGE": "Contract #{{id}}",
+      "FILTERS": {
+        "STATUS": "Status",
+        "STATUS_ALL": "All statuses",
+        "FROM": "Due from",
+        "TO": "Due to",
+        "RESET": "Reset"
+      },
+      "FIELDS": {
+        "PERIOD": "Billing period",
+        "DUE_DATE": "Due date",
+        "AMOUNT": "Amount",
+        "PAID_AT": "Paid on",
+        "UNPAID": "Not paid yet"
+      },
+      "ACTIONS": {
+        "RECORD_PAYMENT": "Record payment",
+        "DISMISS": "Dismiss"
+      },
+      "CONFIRM_PAY": {
+        "TITLE": "Record payment #{{id}}?",
+        "NOTE": "Simulated payment, no card details are collected or processed.",
+        "CANCEL": "Cancel",
+        "CONFIRM": "Confirm payment"
+      },
+      "TOAST": {
+        "PAID": "Payment #{{id}} has been recorded as PAID."
+      },
+      "ERRORS": {
+        "LOAD_FAILED": "Could not load payments. Please try again.",
+        "INVALID_FILTER": "Please check your date range or filter values and try again.",
+        "PAY_FAILED": "Could not record the payment."
+      },
+      "PAGINATION": {
+        "PREVIOUS": "Previous",
+        "NEXT": "Next",
+        "SUMMARY": "Page {{page}} of {{totalPages}} ({{total}} total)"
+      }
+    },
+    "STATUSES": {
+      "PENDING": "Pending",
+      "PAID": "Paid",
+      "OVERDUE": "Overdue"
     }
   }
 }

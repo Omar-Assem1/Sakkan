@@ -26,6 +26,18 @@ export const routes: Routes = [
     loadChildren: () => import('./features/offers/offers.routes').then((m) => m.OFFERS_ROUTES),
   },
   {
+    path: 'contracts',
+    canMatch: [roleGuard('BUYER_TENANT', 'OWNER', 'AGENT', 'ADMIN')],
+    loadChildren: () =>
+      import('./features/contracts/contracts.routes').then((m) => m.CONTRACTS_ROUTES),
+  },
+  {
+    path: 'payments',
+    canMatch: [roleGuard('BUYER_TENANT', 'OWNER', 'AGENT', 'ADMIN')],
+    loadChildren: () =>
+      import('./features/payments/payments.routes').then((m) => m.PAYMENTS_ROUTES),
+  },
+  {
     path: 'properties',
     canMatch: [roleGuard('OWNER', 'AGENT')],
     loadChildren: () =>
