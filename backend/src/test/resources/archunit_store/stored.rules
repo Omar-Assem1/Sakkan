@@ -1,0 +1,4 @@
+#
+#Fri Dec 04 14:02:39 EET 2026
+classes\ that\ reside\ in\ a\ package\ 'com.sakan..'\ should\ not\ depend\ on\ another\ module's\ repository\ package,\ because\ Modules\ must\ communicate\ through\ services,\ never\ another\ module's\ repository\ (NFR-10)=d85c24ce-a44a-4259-b661-2e6d81a3d2ab
+no\ classes\ that\ reside\ in\ a\ package\ 'com.sakan.common..'\ should\ depend\ on\ classes\ that\ reside\ in\ any\ package\ ['com.sakan.admin..',\ 'com.sakan.auth..',\ 'com.sakan.contract..',\ 'com.sakan.demo..',\ 'com.sakan.lead..',\ 'com.sakan.location..',\ 'com.sakan.maintenance..',\ 'com.sakan.offer..',\ 'com.sakan.payment..',\ 'com.sakan.property..',\ 'com.sakan.review..',\ 'com.sakan.roommate..',\ 'com.sakan.user..',\ 'com.sakan.useradmin..',\ 'com.sakan.viewing..'],\ because\ Shared\ common\ infrastructure\ must\ not\ depend\ on\ feature\ modules\ (NFR-10)=56e7f840-c589-4248-8817-b475a927f5ba
