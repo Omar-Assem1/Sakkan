@@ -13,7 +13,7 @@ import org.springframework.web.filter.OncePerRequestFilter;
 import java.util.Set;
 /** Blocks repeated failed logins from one client address with 429 (problem+json). */
 @Component
-@Order(Ordered.HIGHEST_PRECEDENCE)
+@Order(Ordered.HIGHEST_PRECEDENCE + 1)
 public class LoginRateLimitFilter extends OncePerRequestFilter {
 
     private static final String BODY = "{\"type\":\"about:blank\",\"title\":\"Too Many Requests\","

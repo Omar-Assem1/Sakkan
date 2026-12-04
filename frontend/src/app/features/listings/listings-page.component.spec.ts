@@ -77,6 +77,7 @@ describe('ListingsPageComponent', () => {
     }).compileComponents();
 
     browseService = TestBed.inject(PropertyBrowseService);
+    TestBed.inject(LanguageService).setLanguage('en');
     fixture = TestBed.createComponent(ListingsPageComponent);
     component = fixture.componentInstance;
     fixture.detectChanges();
