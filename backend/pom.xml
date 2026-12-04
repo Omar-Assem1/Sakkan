@@ -38,6 +38,7 @@
         <java.version>21</java.version>
         <mapstruct.version>1.6.3</mapstruct.version>
         <jacoco.version>0.8.14</jacoco.version>
+        <archunit.version>1.4.1</archunit.version>
         <!-- SCRUM-11: minimum line coverage for the whole backend (0.60 = 60%) -->
         <jacoco.minimum.coverage>0.60</jacoco.minimum.coverage>
     </properties>
@@ -184,6 +185,14 @@
         <dependency>
             <groupId>org.testcontainers</groupId>
             <artifactId>testcontainers-postgresql</artifactId>
+            <scope>test</scope>
+        </dependency>
+
+        <!-- SCRUM-162 / SCRUM-163: ArchUnit layer and module boundary rules -->
+        <dependency>
+            <groupId>com.tngtech.archunit</groupId>
+            <artifactId>archunit-junit5</artifactId>
+            <version>${archunit.version}</version>
             <scope>test</scope>
         </dependency>
 
