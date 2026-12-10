@@ -27,6 +27,6 @@ The listener locks the property row with `findByIdForUpdate`, applies the shared
 
 This change adds no endpoint or stored field. Swagger/OpenAPI stays unchanged. No Flyway migration is needed. The event flow is internal to the application.
 
-## Dependency to close
+## Integration verification
 
-SCRUM-164 (SKN-44) remains in progress. Its activation transition must publish `StatusChangedEvent` with `entityType = "Contract"`, the contract ID, and `newStatus = "ACTIVE"`. The listener path and unit test are ready for that event; verify the integration after SCRUM-164 is merged.
+SCRUM-164 now publishes `StatusChangedEvent` with `entityType = "Contract"`, the contract ID, and `newStatus = "ACTIVE"`. `ContractActivationIntegrationTest` verifies that activating a DRAFT contract changes the persisted listing to `RENTED`.

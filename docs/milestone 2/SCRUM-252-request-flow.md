@@ -23,6 +23,6 @@
 
 The listener runs synchronously in the event transaction. Missing related records fail the operation rather than silently leaving the listing inconsistent. A repeated event for a property already in the target state is a no-op. A property row lock serializes simultaneous status changes.
 
-## Integration note
+## Integration verification
 
-SCRUM-164 is still in progress. The contract flow is complete only after its activation implementation publishes the expected shared status event and an integration test verifies the complete transaction.
+SCRUM-164 is merged. Its activation transition publishes the shared Contract → ACTIVE event, and `ContractActivationIntegrationTest` verifies that the listing is persisted as RENTED after successful activation.
