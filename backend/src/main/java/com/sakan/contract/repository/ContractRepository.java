@@ -4,6 +4,8 @@ import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
@@ -34,4 +36,26 @@ public interface ContractRepository extends JpaRepository<Contract, Long> {
     @Query("SELECT c.id FROM Contract c WHERE c.ownerId = :userId OR c.tenantId = :userId OR c.propertyId IN :propertyIds")
     List<Long> findIdsByUserOrPropertyIds(
             @Param("userId") Long userId, @Param("propertyIds") Collection<Long> propertyIds);
+
+    @Query("SELECT c FROM Contract c WHERE (:status IS NULL OR c.status = :status)")
+    Page<Contract> findByOptionalStatus(@Param("status") ContractStatus status, Pageable pageable);
+
+    @Query("SELECT c FROM Contract c WHERE c.tenantId = :tenantId AND (:status IS NULL OR c.status = :status)")
+    Page<Contract> findByTenantIdAndOptionalStatus(
+            @Param("tenantId") Long tenantId, @Param("status") ContractStatus status, Pageable pageable);
+
+    @Query("SELECT c FROM Contract c WHERE (c.ownerId = :userId OR c.tenantId = :userId) AND (:status IS NULL OR c.status = :status)")
+    Page<Contract> findByOwnerOrTenantAndOptionalStatus(
+            @Param("userId") Long userId, @Param("status") ContractStatus status, Pageable pageable);
+
+    @Query("""
+            SELECT c FROM Contract c
+             WHERE (c.ownerId = :userId OR c.tenantId = :userId OR c.propertyId IN :propertyIds)
+               AND (:status IS NULL OR c.status = :status)
+            """)
+    Page<Contract> findByUserOrPropertyIdsAndOptionalStatus(
+            @Param("userId") Long userId,
+            @Param("propertyIds") Collection<Long> propertyIds,
+            @Param("status") ContractStatus status,
+            Pageable pageable);
 }

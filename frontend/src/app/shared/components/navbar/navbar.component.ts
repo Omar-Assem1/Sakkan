@@ -57,6 +57,26 @@ import { UiButtonComponent } from '../ui-button/ui-button.component';
               <a routerLink="/offers" routerLinkActive="bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200/70 dark:bg-emerald-950/70 dark:text-emerald-300 dark:ring-emerald-800/80" class="inline-flex items-center gap-1.5 rounded-lg ps-3 pe-3 py-2 text-slate-700 transition hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-800" data-testid="nav-offers">{{ 'NAV.OFFERS' | transloco }}</a>
             </li>
           }
+          @if (canAccessContractsAndPayments()) {
+            <li>
+              <a
+                routerLink="/contracts"
+                routerLinkActive="bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200/70 dark:bg-emerald-950/70 dark:text-emerald-300 dark:ring-emerald-800/80"
+                class="inline-flex items-center gap-1.5 rounded-lg ps-3 pe-3 py-2 text-slate-700 transition hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-800"
+                data-testid="nav-contracts"
+                >{{ 'NAV.CONTRACTS' | transloco }}</a
+              >
+            </li>
+            <li>
+              <a
+                routerLink="/payments"
+                routerLinkActive="bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200/70 dark:bg-emerald-950/70 dark:text-emerald-300 dark:ring-emerald-800/80"
+                class="inline-flex items-center gap-1.5 rounded-lg ps-3 pe-3 py-2 text-slate-700 transition hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-800"
+                data-testid="nav-payments"
+                >{{ 'NAV.PAYMENTS' | transloco }}</a
+              >
+            </li>
+          }
           @if (canAccessMyProperties()) {
             <li>
               <a
@@ -174,6 +194,11 @@ export class NavbarComponent {
     () =>
       this.tokenStorage.isAuthenticated() &&
       this.tokenStorage.hasRole('OWNER', 'AGENT'),
+  );
+  protected readonly canAccessContractsAndPayments = computed(
+    () =>
+      this.tokenStorage.isAuthenticated() &&
+      this.tokenStorage.hasRole('BUYER_TENANT', 'OWNER', 'AGENT', 'ADMIN'),
   );
   protected readonly canAccessMaintenance = computed(
     () =>

@@ -2,19 +2,25 @@ package com.sakan.contract.web;
 
 import java.net.URI;
 
+import org.springframework.data.domain.PageRequest;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
+import com.sakan.common.response.PageResponse;
+import com.sakan.contract.domain.ContractStatus;
 import com.sakan.contract.dto.ContractResponse;
 import com.sakan.contract.dto.CreateContractRequest;
 import com.sakan.contract.service.ContractService;
 
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
@@ -34,6 +40,36 @@ public class ContractController {
 
     public ContractController(ContractService contractService) {
         this.contractService = contractService;
+    }
+
+    @Operation(
+            summary = "List rental contracts scoped to the caller's role",
+            description = "Returns paginated contracts sorted newest first. BUYER_TENANT sees contracts where they are "
+                    + "tenant; OWNER and AGENT see contracts for properties they own or manage; ADMIN sees all contracts. "
+                    + "Supports optional status filter (DRAFT, ACTIVE, COMPLETED, TERMINATED) and page/size pagination "
+                    + "(default page=0, size=20, max size=100)."
+    )
+    @ApiResponse(responseCode = "200", description = "Paginated contracts list")
+    @ApiResponse(responseCode = "400", description = "Invalid status filter or pagination parameters (page < 0 or size > 100)")
+    @ApiResponse(responseCode = "401", description = "Authentication required")
+    @ApiResponse(responseCode = "403", description = "Caller role is not allowed to list contracts")
+    @GetMapping
+    @PreAuthorize("hasAnyRole('BUYER_TENANT', 'OWNER', 'AGENT', 'ADMIN')")
+    public ResponseEntity<PageResponse<ContractResponse>> list(
+            @Parameter(description = "Optional contract status filter (DRAFT, ACTIVE, COMPLETED, TERMINATED)")
+            @RequestParam(required = false) String status,
+            @Parameter(description = "Zero-based page index (default 0)")
+            @RequestParam(defaultValue = "0") int page,
+            @Parameter(description = "Page size (default 20, max 100)")
+            @RequestParam(defaultValue = "20") int size) {
+        if (page < 0) {
+            throw new IllegalArgumentException("page must be greater than or equal to 0");
+        }
+        if (size < 1 || size > ContractService.MAX_PAGE_SIZE) {
+            throw new IllegalArgumentException("size must be between 1 and " + ContractService.MAX_PAGE_SIZE);
+        }
+        ContractStatus parsedStatus = ContractService.parseStatus(status);
+        return ResponseEntity.ok(contractService.list(parsedStatus, PageRequest.of(page, size)));
     }
 
     @Operation(

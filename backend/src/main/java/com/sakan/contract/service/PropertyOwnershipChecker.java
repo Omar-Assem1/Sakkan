@@ -1,5 +1,6 @@
 package com.sakan.contract.service;
 
+import java.util.List;
 import java.util.Optional;
 
 import org.springframework.stereotype.Component;
@@ -23,6 +24,10 @@ public interface PropertyOwnershipChecker {
 
     Optional<PropertyParties> findParties(Long propertyId, Long userId);
 
+    default List<Long> findManagedPropertyIds(Long userId) {
+        return List.of();
+    }
+
     @Component
     class PropertyServiceOwnershipChecker implements PropertyOwnershipChecker {
 
@@ -39,6 +44,15 @@ public interface PropertyOwnershipChecker {
             }
             return propertyService.findOwnership(propertyId)
                     .map(o -> new PropertyParties(o.ownerId(), o.agentId()));
+        }
+
+        @Override
+        public List<Long> findManagedPropertyIds(Long userId) {
+            if (userId == null) {
+                return List.of();
+            }
+            List<Long> ids = propertyService.findManagedPropertyIds(userId);
+            return ids == null ? List.of() : ids;
         }
     }
 }

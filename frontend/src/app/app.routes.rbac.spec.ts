@@ -2,6 +2,7 @@ import { Route } from '@angular/router';
 import { routes } from './app.routes';
 import { VIEWINGS_ROUTES } from './features/viewings/viewings.routes';
 import { ADMIN_ROUTES } from './features/admin/admin.routes';
+import { CONTRACTS_ROUTES } from './features/contracts/contracts.routes';
 import { MAINTENANCE_ROUTES } from './features/maintenance/maintenance.routes';
 
 const PUBLIC_PATHS = ['', 'auth', 'listings', 'error', '**'];
@@ -16,9 +17,11 @@ describe('route RBAC configuration (SCRUM-65)', () => {
   it('has the expected protected areas', () => {
     expect(protectedRoutes.map((r) => r.path).sort()).toEqual([
       'admin',
+      'contracts',
       'leads',
       'maintenance',
       'offers',
+      'payments',
       'properties',
       'viewings',
     ]);
@@ -82,6 +85,18 @@ describe('maintenance routes (SCRUM-202)', () => {
     for (const route of MAINTENANCE_ROUTES) {
       expect(route.canActivate, `maintenance route "${route.path}"`).toBeUndefined();
       expect(route.data?.['roles'], `maintenance route "${route.path}"`).toBeUndefined();
+    }
+  });
+});
+
+describe('contracts routes (SCRUM-179)', () => {
+  it('guards /contracts/new with canMatch for OWNER/AGENT and never uses canActivate or data.roles', () => {
+    const createRoute = CONTRACTS_ROUTES.find((r) => r.path === 'new');
+    expect(createRoute).toBeDefined();
+    expect(createRoute?.canMatch?.length).toBeGreaterThan(0);
+    for (const route of CONTRACTS_ROUTES) {
+      expect(route.canActivate, `contracts route "${route.path}"`).toBeUndefined();
+      expect(route.data?.['roles'], `contracts route "${route.path}"`).toBeUndefined();
     }
   });
 });

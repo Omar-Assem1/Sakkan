@@ -3,12 +3,17 @@ package com.sakan.contract.service;
 import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.LocalDate;
+import java.util.List;
 import java.util.Optional;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -18,6 +23,8 @@ import com.sakan.common.exception.ForbiddenOperationException;
 import com.sakan.common.exception.ResourceNotFoundException;
 import com.sakan.common.i18n.AcceptLanguageResolver;
 import com.sakan.common.i18n.LocalisedCatalogLookup;
+import com.sakan.common.response.PageResponse;
+import com.sakan.common.security.AuthenticatedUser;
 import com.sakan.common.security.CurrentUserProvider;
 import com.sakan.common.statemachine.StatusTransitionService;
 import com.sakan.common.statemachine.StatusTransitions;
@@ -41,6 +48,10 @@ public class ContractService {
 
     private static final Logger log = LoggerFactory.getLogger(ContractService.class);
     private static final String ACCEPTED_OFFER_STATUS = "ACCEPTED";
+    public static final int DEFAULT_PAGE_SIZE = 20;
+    public static final int MAX_PAGE_SIZE = 100;
+    private static final Sort NEWEST_FIRST =
+            Sort.by(Sort.Direction.DESC, "createdAt").and(Sort.by(Sort.Direction.DESC, "id"));
     private static final StatusTransitions<ContractStatus> CONTRACT_TRANSITIONS =
             StatusTransitions.from(ContractStatus.class, ContractStatus::allowedTargets);
 
@@ -185,6 +196,61 @@ public class ContractService {
         return contractRepository
                 .findFirstByTenantIdAndPropertyIdAndStatus(tenantId, propertyId, ContractStatus.ACTIVE)
                 .map(this::toLocalisedResponse);
+    }
+
+    /**
+     * Lists rental contracts scoped to the authenticated user's role, sorted newest first
+     * (SCRUM-179 / SKN-46).
+     */
+    @Transactional(readOnly = true)
+    public PageResponse<ContractResponse> list(ContractStatus status, Pageable pageable) {
+        Pageable validated = normalizePageable(pageable);
+        AuthenticatedUser actor = currentUserProvider.require();
+
+        Page<Contract> contracts;
+        if (actor.hasRole(AuthenticatedUser.ADMIN)) {
+            contracts = contractRepository.findByOptionalStatus(status, validated);
+        } else if (actor.hasRole(AuthenticatedUser.OWNER) || actor.hasRole(AuthenticatedUser.AGENT)) {
+            List<Long> managedPropertyIds = propertyOwnershipChecker.findManagedPropertyIds(actor.id());
+            if (managedPropertyIds == null || managedPropertyIds.isEmpty()) {
+                contracts = contractRepository.findByOwnerOrTenantAndOptionalStatus(actor.id(), status, validated);
+            } else {
+                contracts = contractRepository.findByUserOrPropertyIdsAndOptionalStatus(
+                        actor.id(), managedPropertyIds, status, validated);
+            }
+        } else {
+            contracts = contractRepository.findByTenantIdAndOptionalStatus(actor.id(), status, validated);
+        }
+
+        return PageResponse.from(contracts.map(this::toLocalisedResponse));
+    }
+
+    public static ContractStatus parseStatus(String rawStatus) {
+        if (rawStatus == null || rawStatus.isBlank()) {
+            return null;
+        }
+        try {
+            return ContractStatus.valueOf(rawStatus.trim().toUpperCase());
+        } catch (IllegalArgumentException ex) {
+            throw new IllegalArgumentException(
+                    "Invalid contract status '" + rawStatus
+                            + "'. Allowed values: DRAFT, ACTIVE, COMPLETED, TERMINATED");
+        }
+    }
+
+    private static Pageable normalizePageable(Pageable pageable) {
+        if (pageable == null || pageable.isUnpaged()) {
+            return PageRequest.of(0, DEFAULT_PAGE_SIZE, NEWEST_FIRST);
+        }
+        int pageNumber = pageable.getPageNumber();
+        int pageSize = pageable.getPageSize();
+        if (pageNumber < 0) {
+            throw new IllegalArgumentException("page must be greater than or equal to 0");
+        }
+        if (pageSize < 1 || pageSize > MAX_PAGE_SIZE) {
+            throw new IllegalArgumentException("size must be between 1 and " + MAX_PAGE_SIZE);
+        }
+        return PageRequest.of(pageNumber, pageSize, NEWEST_FIRST);
     }
 
     private ContractResponse toLocalisedResponse(Contract contract) {
