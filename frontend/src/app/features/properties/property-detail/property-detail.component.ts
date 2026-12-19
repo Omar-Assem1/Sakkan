@@ -30,6 +30,7 @@ import {
 import { PropertyImage, PropertyImageService } from '../services/property-image.service';
 import { PropertyService } from '../services/property.service';
 import { LocalizedCurrencyPipe } from '../../../shared/pipes/localized-currency.pipe';
+import { ApiUrlPipe } from '../../../shared/pipes/api-url.pipe';
 import { ReportListingFormComponent } from '../../reports/report-listing-form.component';
 
 @Component({
@@ -43,6 +44,7 @@ import { ReportListingFormComponent } from '../../reports/report-listing-form.co
     RouterLink,
     TranslocoPipe,
     MaintenanceTicketsComponent,
+    ApiUrlPipe,
     SubmitTicketFormComponent,
     LocalizedCurrencyPipe,
     ReportListingFormComponent,
@@ -205,7 +207,7 @@ import { ReportListingFormComponent } from '../../reports/report-listing-form.co
           @if (images().length > 0 && activeImage(); as img) {
             <div class="relative h-80 w-full bg-slate-900 sm:h-96">
               <img
-                [src]="img.url"
+                [src]="img.url | apiUrl"
                 [alt]="prop.title"
                 class="h-full w-full object-cover"
               />
@@ -246,7 +248,7 @@ import { ReportListingFormComponent } from '../../reports/report-listing-form.co
                     [class.border-transparent]="selectedImageIndex() !== idx"
                   >
                     <img
-                      [src]="item.thumbnailUrl || item.url"
+                      [src]="(item.thumbnailUrl || item.url) | apiUrl"
                       [alt]="prop.title"
                       class="h-full w-full object-cover"
                     />

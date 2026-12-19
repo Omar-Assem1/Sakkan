@@ -8,7 +8,7 @@
   >
     <img
       *ngIf="property.thumbnailUrl && !imageError()"
-      [src]="property.thumbnailUrl"
+      [src]="property.thumbnailUrl | apiUrl"
       [alt]="property.title"
       loading="lazy"
       (error)="imageError.set(true)"

@@ -2,12 +2,14 @@ package com.sakan.property.storage;
 
 import com.sakan.common.exception.ResourceNotFoundException;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Component;
 import java.io.IOException;
 import java.nio.file.*;
 import java.util.UUID;
 
 @Component
+@ConditionalOnProperty(name = "app.images.storage", havingValue = "local", matchIfMissing = true)
 public class LocalImageStorage implements ImageStorage {
     private final Path root;
 
