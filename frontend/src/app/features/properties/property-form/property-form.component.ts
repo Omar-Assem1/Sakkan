@@ -7,12 +7,13 @@ import { LanguageService } from '../../../core/services/language.service';
 import { PropertyService } from '../services/property.service';
 import { PropertyImage, PropertyImageService } from '../services/property-image.service';
 import { AmenityDto, LocationNode, PropertyRequest, PropertyTypeDto } from '../models/property.model';
+import { ApiUrlPipe } from '../../../shared/pipes/api-url.pipe';
 
 @Component({
   selector: 'app-property-form',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [CommonModule, ReactiveFormsModule, RouterModule, TranslocoDirective],
+  imports: [CommonModule, ReactiveFormsModule, RouterModule, TranslocoDirective, ApiUrlPipe],
   templateUrl: './property-form.component.html'
 })
 export class PropertyFormComponent implements OnInit {

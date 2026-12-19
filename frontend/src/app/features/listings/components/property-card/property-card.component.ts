@@ -5,12 +5,13 @@ import { TranslocoPipe } from '@jsverse/transloco';
 import { TokenStorageService } from '../../../../core/services/token-storage.service';
 import { PropertySummaryDto } from '../../models/property-browse.model';
 import { LocalizedCurrencyPipe } from '../../../../shared/pipes/localized-currency.pipe';
+import { ApiUrlPipe } from '../../../../shared/pipes/api-url.pipe';
 
 @Component({
   selector: 'app-property-card',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [CommonModule, TranslocoPipe, LocalizedCurrencyPipe],
+  imports: [CommonModule, TranslocoPipe, LocalizedCurrencyPipe, ApiUrlPipe],
   templateUrl: './property-card.component.html',
 })
 export class PropertyCardComponent {

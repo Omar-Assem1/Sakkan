@@ -29,6 +29,7 @@ RUN groupadd --system sakan \
 COPY --from=build --chown=sakan:sakan /workspace/target/sakan-api-*.jar /app/app.jar
 
 USER sakan
+ENV JAVA_OPTS="-XX:MaxRAMPercentage=65.0 -XX:InitialRAMPercentage=25.0 -XX:+UseSerialGC -XX:MaxMetaspaceSize=128m -XX:+ExitOnOutOfMemoryError"
 EXPOSE 8080
 
-ENTRYPOINT ["java", "-jar", "/app/app.jar"]
+ENTRYPOINT ["sh", "-c", "exec java $JAVA_OPTS -jar /app/app.jar"]

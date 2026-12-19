@@ -6,12 +6,13 @@ import { MaintenanceTicketsComponent } from '../../maintenance/maintenance-ticke
 import { PropertyService } from '../services/property.service';
 import { PropertyResponse, PropertyStatus } from '../models/property.model';
 import { LocalizedCurrencyPipe } from '../../../shared/pipes/localized-currency.pipe';
+import { ApiUrlPipe } from '../../../shared/pipes/api-url.pipe';
 
 @Component({
   selector: 'app-my-properties',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [CommonModule, RouterModule, TranslocoDirective, MaintenanceTicketsComponent, LocalizedCurrencyPipe],
+  imports: [CommonModule, RouterModule, TranslocoDirective, MaintenanceTicketsComponent, LocalizedCurrencyPipe, ApiUrlPipe],
   host: {
     '(document:keydown.escape)': 'closeMaintenanceTickets()',
   },

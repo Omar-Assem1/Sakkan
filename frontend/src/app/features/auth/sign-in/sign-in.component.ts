@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, inject, OnInit, signal } from '@ang
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { TranslocoPipe } from '@jsverse/transloco';
+import { resolveApiUrl } from '../../../core/config/api-base-url';
 import { AuthService } from '../../../core/services/auth.service';
 
 @Component({
@@ -107,7 +108,7 @@ import { AuthService } from '../../../core/services/auth.service';
       <a
         class="flex w-full items-center justify-center gap-2.5 rounded-xl border border-slate-300 bg-white py-2.5 text-sm font-semibold text-slate-800 shadow-2xs transition hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:hover:bg-slate-700"
         data-testid="google-sign-in"
-        href="/oauth2/authorization/google"
+        [href]="googleAuthUrl"
       >
         <svg class="h-4 w-4" viewBox="0 0 24 24" aria-hidden="true">
           <path
@@ -162,6 +163,7 @@ export class SignInComponent implements OnInit {
   readonly submitting = signal(false);
   readonly googleError = signal(false);
   readonly authenticationFailed = signal(false);
+  readonly googleAuthUrl = resolveApiUrl('/oauth2/authorization/google');
 
   usernameInvalid(): boolean {
     return (

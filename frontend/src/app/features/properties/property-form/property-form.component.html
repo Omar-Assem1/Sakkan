@@ -395,7 +395,7 @@
         @for (image of propertyImages(); track image.id; let idx = $index) {
           <div class="relative overflow-hidden rounded-xl border border-slate-200 dark:border-slate-700">
             <img
-              [src]="image.thumbnailUrl"
+              [src]="image.thumbnailUrl | apiUrl"
               [alt]="t('PROPERTY.IMAGES.TITLE')"
               class="h-28 w-full object-cover"
             />
